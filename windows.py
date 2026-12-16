@@ -25,7 +25,7 @@ def launch():
         hwnd = u.FindWindowW(None, "下班了吗？")
         if hwnd and u.IsWindowVisible(hwnd):
             u.SetForegroundWindow(hwnd)
-            sleep(3)
+            sleep(7)
             print("launched", rect())
             return
         assert process.poll() is None, process.returncode
@@ -61,8 +61,9 @@ def drag(x,y):
     u.mouse_event(2,0,0,0,0)
     sleep(.24)
     try:
-        for i in range(1,7):
-            move(a+55+(x-a)*i//6,b+28+(y-b)*i//6)
+        move(a+56,b+29)
+        for i in range(1,13):
+            move(a+55+(x-a)*i//12,b+28+(y-b)*i//12)
             print("drag position",rect())
     finally:
         u.mouse_event(4,0,0,0,0)
@@ -72,6 +73,7 @@ launch()
 try:
     x,y,w,h=rect()
     click(x+w-132,y+28)
+    if rect()[2:]==(w,h): click(x+w-132,y+28)
     expect(246,76)
     print("compact mode")
     x,y,_,_=rect()
