@@ -12,6 +12,10 @@ jobs:
       - run: |
           curl -fsSL 'https://go.microsoft.com/fwlink/?linkid=2124701' -o assets/WebView2.exe
           bash restore.sh
-      - run: gh release upload v1.0.2-rc.3 assets/OffCat-Setup-x64.exe assets/OffCat-Portable-x64.zip assets/OffCat-Source.zip assets/Preview.png assets/SHA256.txt
+      - run: |
+          state=$(gh api repos/abin0518/OffCat/releases/assets/888819607 --jq .state)
+          if [[ "$state" == starter ]]; then
+            gh release upload v1.0.2-rc.3 assets/OffCat-Setup-x64.exe --clobber
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
