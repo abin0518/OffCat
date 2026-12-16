@@ -1,0 +1,22 @@
+[package]
+name="offcat"
+version="1.0.0"
+edition="2021"
+[build-dependencies]
+tauri-build="2"
+[dependencies]
+tauri={version="2", features=["tray-icon"]}
+rusqlite={version="0.37",features=["bundled"]}
+rfd="0.15"
+tauri-plugin-autostart="2"
+tauri-plugin-window-state="=2.4.1"
+tauri-plugin-single-instance="2"
+[features]
+default=["custom-protocol"]
+custom-protocol=["tauri/custom-protocol"]
+[profile.dev]
+debug=0
+[profile.release]
+opt-level=1
+strip=true
+codegen-units=64
