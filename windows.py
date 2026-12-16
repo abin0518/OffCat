@@ -108,7 +108,15 @@ try:
         # Release can land on the tab. Leave before checking a fresh hover.
         move(area.right//2,area.bottom//2)
         sleep(.3)
-        move(a+i//2,b+j//2)
+        # Sample the transition: no intermediate move of the old tab inward.
+        assert u.SetCursorPos(a+i//2,b+j//2)
+        start=monotonic()
+        while monotonic()-start < .35:
+            px,py,pw,ph=rect()
+            assert (pw,ph) in (size,(260,86))
+            assert dict(left=px-area.left,right=area.right-px-pw,
+                        top=py-area.top,bottom=area.bottom-py-ph)[edge]==0
+            sleep(.005)
         expect(260,86)
         sleep(.35)
         a,b,_,_=rect()
