@@ -1,9 +1,0 @@
-node_modules/
-dist/
-stage/
-release/
-src-tauri/target/
-src-tauri/gen/
-*.exe
-*.zip
-*.sqlite*
