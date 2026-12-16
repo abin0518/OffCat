@@ -1,4 +1,4 @@
-name: Windows 1.0.7 window checks
+name: Windows 1.0.6 motion baseline
 on:
   push:
     branches: [release-files]
@@ -10,8 +10,11 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 3
       - name: Run OffCat with native mouse input
         shell: pwsh
         run: |
+          git checkout be5f018 -- windows-check.zip
           Expand-Archive windows-check.zip -DestinationPath app
-          python -u windows.py app/offcat.exe
+          python -u baseline.py app/offcat.exe
