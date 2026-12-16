@@ -1,20 +1,36 @@
-name: Windows 1.0.6 motion baseline
+name: Package verified OffCat 1.0.7
 on:
   push:
     branches: [release-files]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  test:
-    runs-on: windows-latest
-    timeout-minutes: 6
+  upload:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 3
-      - name: Run OffCat with native mouse input
-        shell: pwsh
+      - name: Package and verify both Windows distributions
         run: |
-          git checkout be5f018 -- windows-check.zip
-          Expand-Archive windows-check.zip -DestinationPath app
-          python -u baseline.py app/offcat.exe
+          sudo apt-get update -qq
+          sudo apt-get install -y nsis
+          mkdir -p app/stage
+          unzip -q assets/OffCat-Source.zip -d app
+          unzip -q windows-check.zip -d app/windows-gnu
+          curl -fsSL --retry 3 'https://go.microsoft.com/fwlink/?linkid=2124701' -o app/stage/WebView2.exe
+          (cd app/stage && sha256sum -c ../../runtime.sha256)
+          cd app
+          python3 release.py windows-gnu
+          cd release
+          sha256sum -c SHA256.txt
+          7z x -so 下班了吗_安装版.exe offcat.exe | cmp - ../windows-gnu/offcat.exe
+          unzip -p 下班了吗_便携版.zip offcat.exe | cmp - ../windows-gnu/offcat.exe
+          mv 下班了吗_安装版.exe OffCat-Setup-x64.exe
+          mv 下班了吗_便携版.zip OffCat-Portable-x64.zip
+          cp ../../assets/OffCat-Source.zip ../../assets/Preview.png .
+          sha256sum OffCat-* Preview.png > SHA256.txt
+          cat SHA256.txt
+      - run: |
+          cd app/release
+          gh release upload v1.0.7 OffCat-* Preview.png SHA256.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
