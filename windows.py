@@ -74,13 +74,13 @@ try:
     x,y,w,h=rect()
     click(x+w-132,y+28)
     if rect()[2:]==(w,h): click(x+w-132,y+28)
-    expect(344,86)
+    expect(260,86)
     print("compact mode")
     drag(215,180,30,32,True)
-    expect(344,86)
+    expect(260,86)
     assert abs(rect()[0]-215)<5
     x,y,_,_=rect()
-    click(x+315,y+39)
+    click(x+205,y+39)
     expect(w,h)
     print("full mode")
     cx,cy=(area.right-w)//2,(area.bottom-h)//2
@@ -109,15 +109,15 @@ try:
         move(area.right//2,area.bottom//2)
         sleep(.3)
         move(a+i//2,b+j//2)
-        expect(344,86)
+        expect(260,86)
         sleep(.35)
         a,b,_,_=rect()
         print("hover",edge)
         if edge!='bottom':
-            click(a+315,b+39)
+            click(a+205,b+39)
             expect(w,h)
         else:
-            move(a+315,b+39)
+            move(a+205,b+39)
         if edge=='left':
             drag(cx,cy)
             move(8,8)
@@ -130,7 +130,7 @@ try:
             try:
                 move(8,8)
                 sleep(2)
-                assert rect()[2:]==(344,86)
+                assert rect()[2:]==(260,86)
             finally:
                 u.mouse_event(4,0,0,0,0)
             stamp=monotonic()
@@ -145,6 +145,23 @@ try:
     launch()
     assert rect()==saved
     print("restart verified")
+    a,b,i,j=rect()
+    move(a+i//2,b+j//2)
+    expect(260,86)
+    sleep(.6)
+    x,y,_,_=rect()
+    click(x+231,y+41)
+    assert not u.IsWindowVisible(hwnd) and process.poll() is None
+    move(12,12)
+    # A second launch invokes the same native show handler as a tray click.
+    subprocess.run([str(exe)], cwd=exe.parent, timeout=15, check=True)
+    sleep(1)
+    assert u.IsWindowVisible(hwnd)
+    expect(260,86)
+    move(x+95,y+42)
+    move(12,12)
+    expect(74,68)
+    print("hide, restore and re-arm verified")
 finally:
     if process.poll() is None:
         process.terminate()
