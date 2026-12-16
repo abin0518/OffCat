@@ -68,7 +68,7 @@ function App({ initial }: { initial: Config }) {
   const { state, change, drag, fault } = useWindow(!!page);
   const fold =
     state?.edge && !page ? (
-      <button title="收回边缘" onClick={() => change({ folded: true })}>
+      <button aria-label="收回边缘" onClick={() => change({ folded: true })}>
         <PanelLeftClose />
       </button>
     ) : null;
@@ -84,9 +84,9 @@ function App({ initial }: { initial: Config }) {
   return (
     <main>
       {fault && <small>{fault}</small>}
-      <header onPointerDown={drag} title="拖动自由摆放 · 鼠标到边缘松开吸附">
+      <header onPointerDown={drag}>
         {page && (
-          <button title="返回" onClick={() => go("")}>
+          <button aria-label="返回" onClick={() => go("")}>
             <ArrowLeft />
           </button>
         )}
@@ -94,11 +94,14 @@ function App({ initial }: { initial: Config }) {
         {!page && (
           <>
             {fold}
-            <button title="紧凑模式" onClick={() => change({ compact: true })}>
+            <button
+              aria-label="紧凑模式"
+              onClick={() => change({ compact: true })}
+            >
               <Minimize2 />
             </button>
             <button
-              title="窗口置顶"
+              aria-label="窗口置顶"
               aria-pressed={s.pin}
               onClick={() =>
                 commit({ ...s, pin: !s.pin }).catch((e) => msg(String(e)))
@@ -106,12 +109,12 @@ function App({ initial }: { initial: Config }) {
             >
               <Pin />
             </button>
-            <button title="设置" onClick={() => go("设置")}>
+            <button aria-label="设置" onClick={() => go("设置")}>
               <Settings2 />
             </button>
           </>
         )}
-        <button title="隐藏到托盘" onClick={() => desktop.hide()}>
+        <button aria-label="隐藏到托盘" onClick={() => desktop.hide()}>
           <Minus />
         </button>
       </header>
@@ -128,10 +131,7 @@ function App({ initial }: { initial: Config }) {
         <Overtime key={key(d)} config={s} commit={commit} now={d} />
       ) : (
         <>
-          <article
-            onPointerDown={drag}
-            title="拖动自由摆放 · 鼠标到屏幕最外沿松开吸附"
-          >
+          <article onPointerDown={drag}>
             <div className="date">
               {d.getMonth() + 1} 月 {d.getDate()} 日　星期
               {"日一二三四五六"[d.getDay()]}

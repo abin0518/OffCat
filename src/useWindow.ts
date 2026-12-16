@@ -84,7 +84,7 @@ function slide(layout: Layout, opening: boolean) {
     easing: opening
       ? "cubic-bezier(.32,.08,.24,1)"
       : "cubic-bezier(.4,0,.35,1)",
-    fill: opening ? "none" : "forwards",
+    fill: opening ? "backwards" : "forwards",
   };
   const animations: Animation[] = [];
   function play(element: Element, keys: Keyframe[]) {
@@ -95,23 +95,64 @@ function slide(layout: Layout, opening: boolean) {
       }),
     );
   }
-  play(node, [
-    { clipPath: `inset(${y}px ${right}px ${bottom}px ${x}px round 30px)` },
-    { clipPath: "inset(0px 0px 0px 0px round 0px)" },
-  ]);
+  const bg = node.querySelector(".capsule-bg");
+  const edge = layout.edge;
+  if (bg) {
+    const pad = (side: string) => (side === edge ? -25 : 6);
+    const contents = node.querySelector(".pill");
+    if (contents)
+      play(contents, [
+        {
+          clipPath: `inset(${y + pad("top") - 6}px ${right + pad("right") - 7}px ${bottom + pad("bottom") - 9}px ${x + pad("left") - 7}px round 28px)`,
+        },
+        { clipPath: "inset(0px 0px 0px 0px round 36px)" },
+      ]);
+    play(bg, [
+      {
+        inset: `${y + pad("top")}px ${right + pad("right")}px ${bottom + pad("bottom")}px ${x + pad("left")}px`,
+        borderRadius: "28px",
+      },
+      { inset: "6px 7px 9px 7px", borderRadius: "36px" },
+    ]);
+  } else {
+    play(node, [
+      { clipPath: `inset(${y}px ${right}px ${bottom}px ${x}px round 30px)` },
+      { clipPath: "inset(0px 0px 0px 0px round 0px)" },
+    ]);
+  }
   const cat = node.querySelector<HTMLElement>(".ginger");
   if (cat) {
     const r = cat.getBoundingClientRect();
-    const dx = x + tab.width / (2 * scale) - r.x - r.width / 2;
-    const dy = y + tab.height / (2 * scale) - r.y - r.height / 2;
+    const dx =
+      (edge === "left" ? -3 : edge === "right" ? 3 : 0) +
+      x +
+      tab.width / (2 * scale) -
+      r.x -
+      r.width / 2;
+    const dy =
+      (edge === "top" ? -3 : edge === "bottom" ? 3 : 0) +
+      y +
+      tab.height / (2 * scale) -
+      r.y -
+      r.height / 2;
     play(cat, [
-      { transform: `translate(${dx}px,${dy}px)` },
-      { transform: "translate(0px,0px)" },
+      {
+        transform: `translate(${dx}px,${dy}px) rotate(${edge === "left" ? 8 : edge === "right" ? -8 : 0}deg) scale(.9)`,
+      },
+      { transform: "translate(0px,0px) rotate(0deg) scale(1)" },
     ]);
     node.querySelectorAll(".mini-time,.to-tray,.orange-dot").forEach((el) =>
       play(el, [
         { opacity: 0, offset: 0 },
-        { opacity: 0, offset: layout.edge === "right" ? 0.72 : 0.26 },
+        {
+          opacity: 0,
+          offset:
+            edge === "right" || x > 0
+              ? 0.88
+              : el.matches(".mini-time")
+                ? 0.65
+                : 0.88,
+        },
         { opacity: 1, offset: 1 },
       ]),
     );
@@ -190,7 +231,11 @@ export function useWindow(editing: boolean) {
         entering = undefined;
         if (leaving) await Promise.all(leaving.map((a) => a.finished));
         try {
-          await place(s);
+          if ((opening && s.compact) || (closing && layout?.compact)) {
+            // Keep the small tab pinned while WebView2 processes WM_SIZE in either direction.
+            if (closing) flushSync(() => render(s));
+            await invoke("dock_bounds", frame(s));
+          } else await place(s);
           guard = s.folded && !closing;
           lastDisplayCheck = performance.now();
           flushSync(() => commit(s));
@@ -200,7 +245,10 @@ export function useWindow(editing: boolean) {
         }
       } catch (e) {
         fail(e);
-        if (layout) await place(layout).catch(fail);
+        if (layout) {
+          render(layout);
+          await place(layout).catch(fail);
+        }
       } finally {
         busy = false;
       }

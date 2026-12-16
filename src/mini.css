@@ -16,12 +16,17 @@
     12px/1.25 "Microsoft YaHei UI",
     sans-serif;
 }
+.capsule-bg,
 .pill {
   position: absolute;
   inset: 6px 7px 9px;
   border-radius: 99px;
+}
+.capsule-bg {
   background: var(--cream);
   box-shadow: var(--soft);
+}
+.pill {
   display: grid;
   grid-template-columns: 58px 117px 26px 26px;
   padding: 0 9px 0 10px;
@@ -84,8 +89,8 @@ button.orange-dot {
 button.peek {
   background: transparent;
   border: none;
-  width: 100%;
-  height: 100%;
+  width: 74px;
+  height: 68px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -139,4 +144,8 @@ button.orange-dot:active {
 .mini .ginger {
   position: relative;
   z-index: 1;
+}
+.mini[data-edge] {
+  width: 260px;
+  height: 86px;
 }

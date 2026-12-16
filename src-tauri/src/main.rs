@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod dock;
 mod pointer;
 mod store;
 use tauri::{
@@ -65,6 +66,7 @@ fn main() {
             database,
             startup,
             backup,
+            dock::dock_bounds,
             pointer::pointer_state
         ])
         .setup(|app| {

@@ -1,7 +1,7 @@
 import { hide } from "./desktop";
 import { Minus } from "lucide-react";
 import type { PointerEvent } from "react";
-import type { Layout } from "./windowLayout";
+import { frame, type Layout } from "./windowLayout";
 import "./mini.css";
 
 function Ginger() {
@@ -125,10 +125,17 @@ type Props = {
 };
 export function Mini({ state, time, drag, change }: Props) {
   const open = () => change({ compact: true, folded: false });
-  if (state.folded)
+  if (state.folded) {
+    const tab = frame(state),
+      box = frame({ ...state, folded: false, compact: true });
+    const scale = state.display.scale;
     return (
       <button
         className="peek"
+        style={{
+          left: `clamp(0px, ${(tab.x - box.x) / scale}px, 100vw - 74px)`,
+          top: `clamp(0px, ${(tab.y - box.y) / scale}px, 100vh - 68px)`,
+        }}
         data-edge={state.edge}
         aria-label="展开倒计时"
         onClick={open}
@@ -136,6 +143,7 @@ export function Mini({ state, time, drag, change }: Props) {
         <Ginger />
       </button>
     );
+  }
   return (
     <div
       className="mini"
@@ -148,6 +156,7 @@ export function Mini({ state, time, drag, change }: Props) {
         }
       }}
     >
+      <div className="capsule-bg" />
       <div className="pill">
         <Ginger />
         <div className="mini-time">
@@ -157,12 +166,10 @@ export function Mini({ state, time, drag, change }: Props) {
         <button
           className="orange-dot"
           aria-label="恢复完整模式"
-          title="恢复完整模式"
           onClick={() => change({ compact: false, folded: false })}
         />
         <button
           className="to-tray"
-          title="隐藏到托盘"
           aria-label="隐藏到托盘"
           onClick={() => hide()}
         >
