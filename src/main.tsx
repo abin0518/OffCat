@@ -79,7 +79,6 @@ function App({ initial }: { initial: Config }) {
         drag={drag}
         change={change}
         time={active ? clock(left) : "休息日"}
-        income={money(p.today)}
       />
     );
   return (

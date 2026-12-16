@@ -44,7 +44,7 @@ export function frame(s: Layout): Rect {
   const [w, h] = small
     ? [74, 68]
     : s.compact
-      ? [344, 86]
+      ? [260, 86]
       : [Math.max(f.width, 346), Math.max(f.height, 450)];
   const width = Math.min(m.width, Math.round(w * m.scale)),
     height = Math.min(m.height, Math.round(h * m.scale));

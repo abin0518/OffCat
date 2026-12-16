@@ -23,7 +23,7 @@
   background: var(--cream);
   box-shadow: var(--soft);
   display: grid;
-  grid-template-columns: 62px 123px 1fr 26px;
+  grid-template-columns: 58px 117px 26px 26px;
   padding: 0 9px 0 10px;
   align-items: center;
   white-space: nowrap;
@@ -36,15 +36,11 @@
   pointer-events: none;
   filter: drop-shadow(0 2px 1px #b4521d26);
 }
-.mini-time,
-.mini-pay {
+.mini-time {
   display: grid;
   gap: 3px;
   align-content: center;
   justify-items: center;
-}
-.mini-pay {
-  border-left: 1px solid #eed4b8;
 }
 .mini span {
   font-weight: 500;
@@ -59,16 +55,13 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.mini-pay b {
-  font-size: 18px;
-  color: #bb5317;
+button.to-tray {
+  color: #926042;
 }
-.mini-pay b.medium {
-  font-size: 15px;
+button.to-tray:hover {
+  background: #ffd7b6;
 }
-.mini-pay b.long {
-  font-size: 13px;
-}
+button.to-tray,
 button.orange-dot {
   width: 26px;
   height: 36px;

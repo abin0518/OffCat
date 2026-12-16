@@ -1,3 +1,5 @@
+import { hide } from "./desktop";
+import { Minus } from "lucide-react";
 import type { PointerEvent } from "react";
 import type { Layout } from "./windowLayout";
 import "./mini.css";
@@ -118,11 +120,10 @@ function Ginger() {
 type Props = {
   state: Layout;
   time: string;
-  income: string;
   drag: (e: PointerEvent) => void;
   change: (patch: Partial<Layout>) => void;
 };
-export function Mini({ state, time, income, drag, change }: Props) {
+export function Mini({ state, time, drag, change }: Props) {
   const open = () => change({ compact: true, folded: false });
   if (state.folded)
     return (
@@ -153,22 +154,20 @@ export function Mini({ state, time, income, drag, change }: Props) {
           <span>下班倒计时</span>
           <b>{time}</b>
         </div>
-        <div className="mini-pay">
-          <span>今日收入</span>
-          <b
-            className={
-              income.length > 10 ? "long" : income.length > 8 ? "medium" : ""
-            }
-          >
-            {income}
-          </b>
-        </div>
         <button
           className="orange-dot"
           aria-label="恢复完整模式"
           title="恢复完整模式"
           onClick={() => change({ compact: false, folded: false })}
         />
+        <button
+          className="to-tray"
+          title="隐藏到托盘"
+          aria-label="隐藏到托盘"
+          onClick={() => hide()}
+        >
+          <Minus size={16} />
+        </button>
       </div>
     </div>
   );

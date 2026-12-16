@@ -19,7 +19,7 @@ const r = { x: -1300, y: 150, width: 555, height: 726 };
 const s = restoreLayout(null, [m], m, r);
 test("compact round trip", () => {
   assert.deepEqual(frame(s), r);
-  assert.equal(frame({ ...s, compact: true }).width, 516);
+  assert.equal(frame({ ...s, compact: true }).width, 390);
   assert.deepEqual(frame({ ...s, compact: false }), r);
 });
 for (const [edge, x, y] of [

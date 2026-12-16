@@ -108,7 +108,7 @@ function slide(layout: Layout, opening: boolean) {
       { transform: `translate(${dx}px,${dy}px)` },
       { transform: "translate(0px,0px)" },
     ]);
-    node.querySelectorAll(".mini-time,.mini-pay,.orange-dot").forEach((el) =>
+    node.querySelectorAll(".mini-time,.to-tray,.orange-dot").forEach((el) =>
       play(el, [
         { opacity: 0, offset: 0 },
         { opacity: 0, offset: layout.edge === "right" ? 0.72 : 0.26 },
@@ -153,7 +153,8 @@ export function useWindow(editing: boolean) {
     let loop = 0,
       lastDisplayCheck = 0,
       dirty = false,
-      manual = false;
+      manual = false,
+      awaitingEntry = false;
     const w = getCurrentWindow(),
       dispose: (() => void)[] = [];
     const fail = (e: unknown) => {
@@ -161,6 +162,7 @@ export function useWindow(editing: boolean) {
       if (live) report("窗口调整失败，请重试");
     };
     function commit(s: Layout) {
+      if (s.folded || !s.edge) awaitingEntry = false;
       layout = s;
       localStorage.setItem(storageKey, JSON.stringify(s));
       if (live) {
@@ -325,6 +327,7 @@ export function useWindow(editing: boolean) {
       }
       if (manual) {
         manual = false;
+        awaitingEntry = !!layout.edge;
         if (layout.folded)
           await apply({ ...layout, folded: false, compact: true });
         return;
@@ -335,7 +338,8 @@ export function useWindow(editing: boolean) {
         await apply({ ...layout, folded: false, compact: true });
         return;
       }
-      if (shouldFold(layout, inside, blocked.current))
+      if (inside) awaitingEntry = false;
+      if (!awaitingEntry && shouldFold(layout, inside, blocked.current))
         await apply({ ...layout, folded: true });
     }
     async function cycle() {

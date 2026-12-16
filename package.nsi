@@ -77,7 +77,7 @@ Section
  CreateShortcut "$DESKTOP\下班了吗.lnk" "$INSTDIR\offcat.exe"
  CreateShortcut "$SMPROGRAMS\下班了吗.lnk" "$INSTDIR\offcat.exe"
  WriteRegStr HKCU "${UN}" "DisplayName" "下班了吗？"
- WriteRegStr HKCU "${UN}" "DisplayVersion" "1.0.4"
+ WriteRegStr HKCU "${UN}" "DisplayVersion" "1.0.5"
  WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\uninstall.exe"'
  !endif
 SectionEnd
