@@ -2,9 +2,17 @@ import { useEffect, useState } from "react";
 import { Config, key, schema } from "./time";
 import { startup, backup, restore } from "./desktop";
 export function Settings({
+  autoFold,
+  setAutoFold,
+  docked,
+  detach,
   config,
   commit,
 }: {
+  autoFold: boolean;
+  setAutoFold: (v: boolean) => void;
+  docked: boolean;
+  detach: () => void;
   config: Config;
   commit: (v: Config) => Promise<void>;
 }) {
@@ -140,6 +148,20 @@ export function Settings({
               </button>
             </label>
           ))}
+        <h3>边缘吸附</h3>
+        <label>
+          离开 1.5 秒后收缩（立即生效）
+          <input
+            type="checkbox"
+            checked={autoFold}
+            onChange={(e) => setAutoFold(e.target.checked)}
+          />
+        </label>
+        <p>
+          拖动顶栏吸附到最近边缘。按住 Shift
+          拖动可自由摆放。悬停猫咪可展开，设置和加班操作期间保持展开。
+        </p>
+        {docked && <button onClick={detach}>解除吸附</button>}
         <h3>本机与数据</h3>
         <label>
           开机启动（立即生效）

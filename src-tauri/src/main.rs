@@ -1,9 +1,10 @@
 #![windows_subsystem = "windows"]
+mod pointer;
 mod store;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager,
+    AppHandle, Emitter, Manager,
 };
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_window_state::StateFlags;
@@ -43,6 +44,7 @@ fn show(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
+        let _ = w.emit("offcat-expand", ());
         let _ = w.set_focus();
     }
 }
@@ -59,7 +61,12 @@ fn main() {
                 .app_name("OffCat")
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![database, startup, backup])
+        .invoke_handler(tauri::generate_handler![
+            database,
+            startup,
+            backup,
+            pointer::pointer_state
+        ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "显示下班了吗？", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;

@@ -1,0 +1,125 @@
+import { z } from "zod";
+export type Rect = { x: number; y: number; width: number; height: number };
+export type Display = Rect & { scale: number; id: string };
+const rect = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+});
+export const layoutSchema = z.object({
+  display: rect.extend({ scale: z.number().positive(), id: z.string() }),
+  full: rect,
+  compact: z.boolean(),
+  edge: z.enum(["left", "right", "top", "bottom"]).nullable(),
+  folded: z.boolean(),
+  auto: z.boolean(),
+});
+export type Layout = z.infer<typeof layoutSchema>;
+const clamp = (x: number, l: number, r: number) => Math.min(Math.max(l, x), r);
+export function nearest(r: Rect, m: Rect) {
+  const distances = [
+    Math.abs(r.x - m.x),
+    Math.abs(m.x + m.width - r.x - r.width),
+    Math.abs(r.y - m.y),
+    Math.abs(m.y + m.height - r.y - r.height),
+  ];
+  return (["left", "right", "top", "bottom"] as const)[
+    distances.indexOf(Math.min(...distances))
+  ];
+}
+// Store the full frame in logical units relative to its work area.
+export function capture(r: Rect, m: Display) {
+  return {
+    x: (r.x - m.x) / m.scale,
+    y: (r.y - m.y) / m.scale,
+    width: r.width / m.scale,
+    height: r.height / m.scale,
+  };
+}
+export function frame(s: Layout): Rect {
+  const { display: m, edge, full: f } = s,
+    small = edge && s.folded,
+    side = edge === "left" || edge === "right";
+  const [w, h] = small
+    ? side
+      ? [36, 58]
+      : [58, 36]
+    : s.compact
+      ? [246, 76]
+      : [Math.max(f.width, 346), Math.max(f.height, 450)];
+  const width = Math.min(m.width, Math.round(w * m.scale)),
+    height = Math.min(m.height, Math.round(h * m.scale));
+  const right = m.x + m.width - width,
+    bottom = m.y + m.height - height;
+  return {
+    width,
+    height,
+    x:
+      edge === "left"
+        ? m.x
+        : edge === "right"
+          ? right
+          : clamp(Math.round(m.x + f.x * m.scale), m.x, right),
+    y:
+      edge === "top"
+        ? m.y
+        : edge === "bottom"
+          ? bottom
+          : clamp(Math.round(m.y + f.y * m.scale), m.y, bottom),
+  };
+}
+export function restoreLayout(
+  raw: string | null,
+  displays: Display[],
+  fallback: Display,
+  r: Rect,
+): Layout {
+  try {
+    const s = layoutSchema.parse(JSON.parse(raw || "null"));
+    const display =
+      displays.find(
+        (m) =>
+          m.id === s.display.id && m.x === s.display.x && m.y === s.display.y,
+      ) ??
+      displays.find((m) => m.id === s.display.id) ??
+      fallback;
+    return { ...s, display, folded: !!s.edge && s.folded };
+  } catch {
+    return {
+      display: fallback,
+      full: capture(r, fallback),
+      edge: null,
+      compact: false,
+      folded: false,
+      auto: true,
+    };
+  }
+}
+export function dock(
+  s: Layout,
+  r: Rect,
+  m: Display,
+  free: boolean,
+  editing: boolean,
+): Layout {
+  const pos = capture(r, m);
+  return {
+    ...s,
+    display: m,
+    full: s.compact ? { ...s.full, x: pos.x, y: pos.y } : pos,
+    edge: free ? null : nearest(r, m),
+    folded: !free && !editing,
+  };
+}
+export class LeaveTimer {
+  private since: number | null = null;
+  check(now: number, eligible: boolean) {
+    if (!eligible) {
+      this.since = null;
+      return false;
+    }
+    this.since ??= now;
+    return now - this.since >= 1500;
+  }
+}

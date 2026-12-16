@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Pin,
+  Minimize2,
+  Maximize2,
+  PanelLeftClose,
   Settings2,
   Minus,
   ArrowLeft,
@@ -16,6 +19,7 @@ import { Settings } from "./Settings";
 import { Overtime } from "./Overtime";
 import { Cat } from "./Cat";
 import "./style.css";
+import { useWindow } from "./useWindow";
 const lines = [
   "猫已就位，陪你熬这一小会。",
   "加班可以，猫粮得加倍。",
@@ -61,14 +65,45 @@ function App({ initial }: { initial: Config }) {
   const { active, finish, left, elapsed, phase } = status(s, d),
     p = pay(s, d),
     percent = Math.floor((100 * elapsed) / paid(s, 86400));
+  const { state, change, drag, fault } = useWindow(!!page);
+  const fold =
+    state?.edge && !page ? (
+      <button title="收回边缘" onClick={() => change({ folded: true })}>
+        <PanelLeftClose />
+      </button>
+    ) : null;
+  if (state?.folded)
+    return (
+      <button
+        className="tab"
+        title="展开"
+        onClick={() => change({ folded: false })}
+      >
+        <Cat />
+      </button>
+    );
+  if (state?.compact)
+    return (
+      <main
+        className="compact"
+        onMouseDown={drag}
+        title="拖动吸附 · Shift 拖动自由摆放"
+      >
+        <Cat />
+        <div>
+          <b>{active ? clock(left) : "休息日"}</b>
+          <span>今日 {money(p.today)}</span>
+        </div>
+        {fold}
+        <button title="恢复完整模式" onClick={() => change({ compact: false })}>
+          <Maximize2 />
+        </button>
+      </main>
+    );
   return (
     <main>
-      <header
-        onMouseDown={(e) => {
-          if (e.button === 0 && !(e.target as Element).closest("button"))
-            desktop.startDrag();
-        }}
-      >
+      {fault && <small>{fault}</small>}
+      <header onMouseDown={drag} title="拖动吸附 · Shift 拖动自由摆放">
         {page && (
           <button title="返回" onClick={() => go("")}>
             <ArrowLeft />
@@ -77,6 +112,10 @@ function App({ initial }: { initial: Config }) {
         <strong>{page || "下班了吗？"}</strong>
         {!page && (
           <>
+            {fold}
+            <button title="紧凑模式" onClick={() => change({ compact: true })}>
+              <Minimize2 />
+            </button>
             <button
               title="窗口置顶"
               aria-pressed={s.pin}
@@ -96,7 +135,14 @@ function App({ initial }: { initial: Config }) {
         </button>
       </header>
       {page === "设置" ? (
-        <Settings config={s} commit={commit} />
+        <Settings
+          config={s}
+          commit={commit}
+          autoFold={state?.auto ?? true}
+          setAutoFold={(auto) => change({ auto })}
+          docked={!!state?.edge}
+          detach={() => change({ edge: null, folded: false })}
+        />
       ) : page ? (
         <Overtime key={key(d)} config={s} commit={commit} now={d} />
       ) : (

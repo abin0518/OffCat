@@ -26,7 +26,7 @@ with zipfile.ZipFile(out/"下班了吗_便携版.zip","w") as archive:
         archive.write(stage/name,name,zipfile.ZIP_STORED if name=="WebView2.exe" else zipfile.ZIP_DEFLATED)
     archive.write("README.md","使用说明.txt")
 with zipfile.ZipFile(out/"下班了吗_源码.zip","w",zipfile.ZIP_DEFLATED) as archive:
-    for name in ["src","src-tauri/src","src-tauri/icons","src-tauri/build.rs","src-tauri/Cargo.toml","src-tauri/Cargo.lock","src-tauri/tauri.conf.json","README.md","AGENTS.md",".gitignore","index.html","tsconfig.json","package.json","package-lock.json","package.nsi","release.py","build.ps1"]:
+    for name in ["tests/windows.py","src","src-tauri/src","src-tauri/icons","src-tauri/build.rs","src-tauri/Cargo.toml","src-tauri/Cargo.lock","src-tauri/tauri.conf.json","README.md","AGENTS.md",".gitignore","index.html","tsconfig.json","package.json","package-lock.json","package.nsi","release.py","build.ps1"]:
         p=Path(name)
         for f in sorted(p.rglob("*")) if p.is_dir() else [p]:
             if f.is_file():archive.write(f)

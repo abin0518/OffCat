@@ -1,8 +1,11 @@
 {
   "productName": "OffCat",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "cn.offcat.companion",
-  "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build" },
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "npm run build"
+  },
   "app": {
     "windows": [
       {
@@ -21,16 +24,27 @@
       "capabilities": [
         {
           "identifier": "main",
-          "windows": ["main"],
+          "windows": [
+            "main"
+          ],
           "permissions": [
             "core:default",
             "core:window:allow-start-dragging",
             "core:window:allow-hide",
-            "core:window:allow-set-always-on-top"
+            "core:window:allow-set-always-on-top",
+            "core:window:allow-set-position",
+            "core:window:allow-set-size",
+            "core:window:allow-set-min-size",
+            "core:window:allow-set-resizable"
           ]
         }
       ]
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
 }
