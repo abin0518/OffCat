@@ -2334,7 +2334,7 @@ dependencies = [
 
 [[package]]
 name = "offcat"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "rfd",
  "rusqlite",

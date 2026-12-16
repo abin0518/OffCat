@@ -64,27 +64,59 @@ async function place(s: Layout) {
     );
 }
 // Animate within the expanded native bounds; keep the docked edge fixed.
-function slide(edge: Layout["edge"], opening: boolean) {
+function slide(layout: Layout, opening: boolean) {
   const node = document.querySelector<HTMLElement>(".mini,main");
-  if (!node || !edge || matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if (
+    !node ||
+    !layout.edge ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
     return;
-  const offset = {
-    left: "-100%,0",
-    right: "100%,0",
-    top: "0,-100%",
-    bottom: "0,100%",
-  }[edge];
-  const keys = [
-    { transform: "translate(" + offset + ")", opacity: 0.45 },
-    { transform: "translate(0,0)", opacity: 1 },
-  ];
-  return node.animate(opening ? keys : keys.reverse(), {
-    duration: opening ? 210 : 145,
+  const box = frame(layout);
+  const tab = frame({ ...layout, folded: true });
+  const scale = layout.display.scale;
+  const x = (tab.x - box.x) / scale,
+    y = (tab.y - box.y) / scale;
+  const right = (box.width - tab.width) / scale - x;
+  const bottom = (box.height - tab.height) / scale - y;
+  const options: KeyframeAnimationOptions = {
+    duration: opening ? 340 : 205,
     easing: opening
-      ? "cubic-bezier(.18,.82,.25,1)"
-      : "cubic-bezier(.5,0,.9,.5)",
+      ? "cubic-bezier(.32,.08,.24,1)"
+      : "cubic-bezier(.4,0,.35,1)",
     fill: opening ? "none" : "forwards",
-  });
+  };
+  const animations: Animation[] = [];
+  function play(element: Element, keys: Keyframe[]) {
+    animations.push(
+      element.animate(keys, {
+        ...options,
+        direction: opening ? "normal" : "reverse",
+      }),
+    );
+  }
+  play(node, [
+    { clipPath: `inset(${y}px ${right}px ${bottom}px ${x}px round 30px)` },
+    { clipPath: "inset(0px 0px 0px 0px round 0px)" },
+  ]);
+  const cat = node.querySelector<HTMLElement>(".ginger");
+  if (cat) {
+    const r = cat.getBoundingClientRect();
+    const dx = x + tab.width / (2 * scale) - r.x - r.width / 2;
+    const dy = y + tab.height / (2 * scale) - r.y - r.height / 2;
+    play(cat, [
+      { transform: `translate(${dx}px,${dy}px)` },
+      { transform: "translate(0px,0px)" },
+    ]);
+    node.querySelectorAll(".mini-time,.mini-pay,.orange-dot").forEach((el) =>
+      play(el, [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: layout.edge === "right" ? 0.72 : 0.26 },
+        { opacity: 1, offset: 1 },
+      ]),
+    );
+  }
+  return animations;
 }
 function same(a: Rect, b: Rect) {
   return (
@@ -136,6 +168,7 @@ export function useWindow(editing: boolean) {
         report("");
       }
     }
+    let entering: Animation[] | undefined;
     async function apply(s: Layout) {
       if (busy) return;
       busy = true;
@@ -144,16 +177,24 @@ export function useWindow(editing: boolean) {
         const opening = layout?.folded && !s.folded && s.edge === layout.edge;
         const closing =
           layout && !layout.folded && s.folded && layout.edge === s.edge;
-        const leaving = closing ? slide(s.edge, false) : undefined;
-        if (leaving) await leaving.finished;
+        let leaving: Animation[] | undefined;
+        if (closing && entering?.[0].playState === "running") {
+          leaving = entering;
+          for (const a of leaving) {
+            if (a.effect) a.effect.updateTiming({ fill: "both" });
+            a.updatePlaybackRate(-1.5);
+          }
+        } else if (closing && layout) leaving = slide(layout, false);
+        entering = undefined;
+        if (leaving) await Promise.all(leaving.map((a) => a.finished));
         try {
           await place(s);
           guard = s.folded && !closing;
           lastDisplayCheck = performance.now();
           flushSync(() => commit(s));
-          if (opening) slide(s.edge, true);
+          if (opening) entering = slide(s, true);
         } finally {
-          leaving?.cancel();
+          leaving?.forEach((a) => a.cancel());
         }
       } catch (e) {
         fail(e);
