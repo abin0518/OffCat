@@ -1,0 +1,108 @@
+"""Interactive smoke check for a fresh standalone Windows runner at 100% scaling."""
+import ctypes as c
+from ctypes import wintypes as wt
+from time import sleep, monotonic
+import subprocess
+import sys
+from pathlib import Path
+
+u = c.windll.user32
+u.SetProcessDPIAware()
+exe = Path(sys.argv[1]).resolve()
+area = wt.RECT()
+u.SystemParametersInfoW(48, 0, c.byref(area), 0)
+print("work area", area.left, area.top, area.right, area.bottom)
+
+def rect():
+    box = wt.RECT()
+    assert u.GetWindowRect(hwnd, c.byref(box))
+    return box.left, box.top, box.right-box.left, box.bottom-box.top
+
+def launch():
+    global process, hwnd
+    process = subprocess.Popen([str(exe)], cwd=exe.parent)
+    for _ in range(120):
+        hwnd = u.FindWindowW(None, "下班了吗？")
+        if hwnd and u.IsWindowVisible(hwnd):
+            u.SetForegroundWindow(hwnd)
+            sleep(3)
+            print("launched", rect())
+            return
+        assert process.poll() is None, process.returncode
+        sleep(.25)
+    raise AssertionError("No OffCat window")
+
+def move(x,y):
+    assert u.SetCursorPos(x,y)
+    sleep(.12)
+
+def click(x,y):
+    move(x,y)
+    u.mouse_event(2,0,0,0,0)
+    sleep(.08)
+    u.mouse_event(4,0,0,0,0)
+    sleep(.6)
+
+def expect(w,h):
+    for _ in range(25):
+        x,y,a,b = rect()
+        if (a,b)==(w,h):
+            print("verified",rect())
+            return
+        sleep(.1)
+    raise AssertionError((rect(),w,h))
+
+def drag(x,y):
+    a,b,_,_=rect()
+    move(a+55,b+28)
+    u.mouse_event(2,0,0,0,0)
+    try:
+        for i in range(1,7):
+            move(a+55+(x-a)*i//6,b+28+(y-b)*i//6)
+    finally:
+        u.mouse_event(4,0,0,0,0)
+    sleep(.7)
+
+launch()
+try:
+    x,y,w,h=rect()
+    click(x+w-132,y+28)
+    expect(246,76)
+    print("compact mode")
+    x,y,_,_=rect()
+    click(x+223,y+38)
+    expect(w,h)
+    print("full mode")
+    cx,cy=(area.right-w)//2,(area.bottom-h)//2
+    for edge,x,y in [('left',14,cy),('right',area.right-w-14,cy),('top',cx,14),('bottom',cx,area.bottom-h-14)]:
+        drag(x,y)
+        size=(36,58) if edge in ('left','right') else (58,36)
+        expect(*size)
+        a,b,i,j=rect()
+        assert dict(left=a,right=area.right-a-i,top=b,bottom=area.bottom-b-j)[edge]==0
+        move(a+i//2,b+j//2)
+        expect(w,h)
+        print("hover",edge)
+        if edge=='bottom':
+            u.mouse_event(2,0,0,0,0)
+            try:
+                move(8,8)
+                sleep(2)
+                assert rect()[2:]==(w,h)
+            finally:
+                u.mouse_event(4,0,0,0,0)
+            stamp=monotonic()
+            expect(*size)
+            print("fold delay",monotonic()-stamp)
+            assert monotonic()-stamp>=1.4
+    sleep(1)
+    saved=rect()
+    process.terminate()
+    process.wait()
+    sleep(2)
+    launch()
+    assert rect()==saved
+    print("restart verified")
+finally:
+    if process.poll() is None:
+        process.terminate()
