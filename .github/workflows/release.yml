@@ -1,4 +1,4 @@
-name: Windows 1.0.2 window checks
+name: Windows 1.0.2 RC3 window checks
 on:
   push:
     branches: [release-files]

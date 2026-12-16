@@ -53,17 +53,17 @@ def expect(w,h):
         sleep(.1)
     raise AssertionError((rect(),w,h))
 
-def drag(x,y):
+def drag(x,y,dx=55,dy=28,fast=False):
     sleep(.6)
     a,b,_,_=rect()
     print("drag from",rect(),"to",x,y)
-    move(a+55,b+28)
+    move(a+dx,b+dy)
     u.mouse_event(2,0,0,0,0)
     sleep(.24)
     try:
-        move(a+56,b+29)
-        for i in range(1,13):
-            move(a+55+(x-a)*i//12,b+28+(y-b)*i//12)
+        move(a+dx+1,b+dy+1)
+        for i in ([6,12] if fast else range(1,13)):
+            move(a+dx+(x-a)*i//12,b+dy+(y-b)*i//12)
             print("drag position",rect())
     finally:
         u.mouse_event(4,0,0,0,0)
@@ -76,6 +76,9 @@ try:
     if rect()[2:]==(w,h): click(x+w-132,y+28)
     expect(246,76)
     print("compact mode")
+    drag(215,180,30,32,True)
+    expect(246,76)
+    assert abs(rect()[0]-215)<5
     x,y,_,_=rect()
     click(x+223,y+38)
     expect(w,h)
@@ -87,7 +90,16 @@ try:
     assert abs(rect()[0]-cx)<12
     drag(0,cy)
     expect(w,h)
-    for edge,x,y in [('left',area.left-55,cy),('right',area.right-1-55,cy),('top',cx,area.top-28),('bottom',cx,area.bottom-1-28)]:
+    sw,sh=u.GetSystemMetrics(0),u.GetSystemMetrics(1)
+    drag(cx,cy,160,140,True)
+    assert abs(rect()[0]-cx)<5
+    for px,py in [(1,240),(sw-2,240),(410,1),(410,sh-2),(410,area.bottom-1)]:
+        if py==sh-1:continue
+        drag(px-55,py-28,fast=True)
+        expect(w,h)
+        assert abs(rect()[0]-min(max(px-55,area.left),area.right-w))<5
+        print("interior verified",px,py)
+    for edge,x,y in [('left',-55,cy),('right',sw-1-55,cy),('top',cx,-28),('bottom',cx,sh-1-28)]:
         drag(x,y)
         size=(36,58) if edge in ('left','right') else (58,36)
         expect(*size)
