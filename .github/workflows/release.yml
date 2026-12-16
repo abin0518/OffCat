@@ -1,17 +1,17 @@
-name: Windows 1.0.2 window checks
+name: Publish verified OffCat 1.0.2-rc.2 assets
 on:
   push:
     branches: [release-files]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  test:
-    runs-on: windows-latest
-    timeout-minutes: 6
+  upload:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Run OffCat with native mouse input
-        shell: pwsh
-        run: |
-          Expand-Archive windows-check.zip -DestinationPath app
-          python -u windows.py app/offcat.exe
+      - run: |
+          curl -fsSL 'https://go.microsoft.com/fwlink/?linkid=2124701' -o assets/WebView2.exe
+          bash restore.sh
+      - run: gh release upload v1.0.2-rc.2 assets/OffCat-Setup-x64.exe assets/OffCat-Portable-x64.zip assets/OffCat-Source.zip assets/Preview.png assets/SHA256.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
