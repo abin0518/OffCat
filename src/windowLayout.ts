@@ -128,3 +128,13 @@ export function nearTab(s: Layout, x: number, y: number) {
     y < Math.min(e.y + e.height, t.y + t.height + gap)
   );
 }
+
+// Physical native surface and its optional visible/hit-test region.
+export function dockSurface(s: Layout) {
+  const tab = frame(s);
+  if (!s.folded || !s.edge) return { box: tab, clip: null };
+  const box = frame({ ...s, folded: false, compact: true });
+  const x = tab.x - box.x,
+    y = tab.y - box.y;
+  return { box, clip: [x, y, x + tab.width, y + tab.height] };
+}

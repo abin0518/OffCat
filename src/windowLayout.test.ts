@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   frame,
+  dockSurface,
   restoreLayout,
   dock,
   shouldFold,
@@ -137,4 +138,20 @@ test("One pixel inside each edge stays free even when dragged from a dock", () =
     const start = { ...s, edge: "left" as const };
     assert.equal(dock(start, r, m, { x, y }, false).edge, null);
   }
+});
+test("hover preserves the surface and restores only the native tab rectangle", () => {
+  for (const scale of [1, 1.25, 1.5, 2])
+    for (const edge of ["left", "right", "top", "bottom"] as const) {
+      const folded = { ...s, edge, display: { ...m, scale }, folded: true };
+      const opened = { ...folded, compact: true, folded: false };
+      const { box, clip } = dockSurface(folded);
+      assert.deepEqual(box, frame(opened));
+      assert.equal(dockSurface(opened).clip, null);
+      const [x, y, r, b] = clip!;
+      assert.deepEqual(
+        { x: x + box.x, y: y + box.y, width: r - x, height: b - y },
+        frame(folded),
+      );
+      assert(x >= 0 && y >= 0 && r <= box.width && b <= box.height);
+    }
 });

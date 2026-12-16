@@ -1,30 +1,44 @@
-// Commit both bounds together so the old tab never moves across the desktop.
+// Keep the WebView2 surface stable. Windows clips both painting and hit testing.
 #[tauri::command]
-pub fn dock_bounds(
+pub fn dock_region(
     window: tauri::WebviewWindow,
-    x: i32,
-    y: i32,
-    width: i32,
-    height: i32,
+    clip: Option<[i32; 4]>,
 ) -> Result<(), String> {
     #[cfg(windows)]
     {
+        use std::ffi::c_void;
+        type Handle = *mut c_void;
         #[link(name = "user32")]
         extern "system" {
-            fn SetWindowPos(hwnd: *mut std::ffi::c_void, after: *mut std::ffi::c_void,
-                x: i32, y: i32, width: i32, height: i32, flags: u32) -> i32;
+            fn SetWindowRgn(hwnd: Handle, region: Handle, redraw: i32) -> i32;
+        }
+        #[link(name = "gdi32")]
+        extern "system" {
+            fn CreateRectRgn(left: i32, top: i32, right: i32, bottom: i32) -> Handle;
+            fn DeleteObject(object: Handle) -> i32;
         }
         let hwnd = window.hwnd().map_err(super::err)?;
-        // SAFETY: Tauri owns this window. SWP_NOZORDER | SWP_NOACTIVATE
-        // ignores the null insertion handle and preserves the current focus.
-        if unsafe { SetWindowPos(hwnd.0, std::ptr::null_mut(), x, y, width, height, 0x14) } == 0 {
-            return Err(std::io::Error::last_os_error().to_string());
+        let region = if let Some([x, y, right, bottom]) = clip {
+            if x < 0 || y < 0 || x >= right || y >= bottom {
+                return Err("Invalid tab bounds".into());
+            }
+            // SAFETY: the region is defined in local physical pixels.
+            let r = unsafe { CreateRectRgn(x, y, right, bottom) };
+            if r.is_null() {
+                return Err(std::io::Error::last_os_error().to_string());
+            }
+            r
+        } else {
+            std::ptr::null_mut()
+        };
+        // SAFETY: the system takes ownership only on success. NULL removes clipping.
+        if unsafe { SetWindowRgn(hwnd.0, region, 1) } == 0 {
+            let error = std::io::Error::last_os_error().to_string();
+            if !region.is_null() {
+                unsafe { DeleteObject(region); }
+            }
+            return Err(error);
         }
-    }
-    #[cfg(not(windows))]
-    {
-        window.set_size(tauri::PhysicalSize::new(width as u32, height as u32)).map_err(super::err)?;
-        window.set_position(tauri::PhysicalPosition::new(x, y)).map_err(super::err)?;
     }
     Ok(())
 }

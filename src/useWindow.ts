@@ -18,6 +18,7 @@ import {
 } from "@tauri-apps/api/window";
 
 import {
+  dockSurface,
   capture,
   dock,
   frame,
@@ -47,7 +48,7 @@ async function bounds() {
 }
 async function place(s: Layout) {
   const w = getCurrentWindow(),
-    r = frame(s);
+    { box: r, clip } = dockSurface(s);
   const full = !s.compact && !s.folded;
   await w.setMinSize(null);
   await w.setResizable(full);
@@ -55,6 +56,7 @@ async function place(s: Layout) {
   await w.setSize(new PhysicalSize(r.width, r.height));
   // Changing monitors may have triggered WM_DPICHANGED during placement.
   await w.setPosition(new PhysicalPosition(r.x, r.y));
+  await invoke("dock_region", { clip });
   if (full)
     await w.setMinSize(
       new LogicalSize(
@@ -231,10 +233,13 @@ export function useWindow(editing: boolean) {
         entering = undefined;
         if (leaving) await Promise.all(leaving.map((a) => a.finished));
         try {
-          if ((opening && s.compact) || (closing && layout?.compact)) {
-            // Keep the small tab pinned while WebView2 processes WM_SIZE in either direction.
-            if (closing) flushSync(() => render(s));
-            await invoke("dock_bounds", frame(s));
+          if (
+            layout &&
+            (opening || closing) &&
+            same(dockSurface(layout).box, dockSurface(s).box)
+          ) {
+            // No resize or position change on hover. Only the native region changes.
+            await invoke("dock_region", { clip: dockSurface(s).clip });
           } else await place(s);
           guard = s.folded && !closing;
           lastDisplayCheck = performance.now();

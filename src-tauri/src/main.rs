@@ -66,7 +66,7 @@ fn main() {
             database,
             startup,
             backup,
-            dock::dock_bounds,
+            dock::dock_region,
             pointer::pointer_state
         ])
         .setup(|app| {
