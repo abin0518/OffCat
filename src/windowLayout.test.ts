@@ -89,6 +89,22 @@ test("Drag away undocks full and compact modes without modifiers and persists", 
     assert.deepEqual(restoreLayout(JSON.stringify(b), [m], m, r), b);
   }
 });
-test("Taskbar side beyond the work area triggers docking", () => {
-  assert.equal(dock(s, r, m, { x: -1200, y: 30 }, false).edge, "top");
+test("Taskbar interior and work-area boundary do not dock; physical edge does", () => {
+  const screen = { ...m, y: 0, height: 1080 };
+  for (const y of [-1, 1, 30, 47, 48, 49])
+    assert.equal(dock(s, r, m, { x: -1200, y }, false, screen).edge, null);
+  const tab = dock(s, r, m, { x: -1200, y: 0 }, false, screen);
+  assert.equal(tab.edge, "top");
+  assert.equal(frame(tab).y, 48);
+});
+test("One pixel inside each edge stays free even when dragged from a dock", () => {
+  for (const [x, y] of [
+    [-1919, 500],
+    [-2, 500],
+    [-1000, 49],
+    [-1000, 1078],
+  ]) {
+    const start = { ...s, edge: "left" as const };
+    assert.equal(dock(start, r, m, { x, y }, false).edge, null);
+  }
 });

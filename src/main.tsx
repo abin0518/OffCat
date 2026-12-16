@@ -86,7 +86,7 @@ function App({ initial }: { initial: Config }) {
     return (
       <main
         className="compact"
-        onMouseDown={drag}
+        onPointerDown={drag}
         title="拖动自由摆放 · 鼠标到边缘松开吸附"
       >
         <Cat />
@@ -103,7 +103,7 @@ function App({ initial }: { initial: Config }) {
   return (
     <main>
       {fault && <small>{fault}</small>}
-      <header onMouseDown={drag} title="拖动自由摆放 · 鼠标到边缘松开吸附">
+      <header onPointerDown={drag} title="拖动自由摆放 · 鼠标到边缘松开吸附">
         {page && (
           <button title="返回" onClick={() => go("")}>
             <ArrowLeft />
@@ -147,7 +147,10 @@ function App({ initial }: { initial: Config }) {
         <Overtime key={key(d)} config={s} commit={commit} now={d} />
       ) : (
         <>
-          <article>
+          <article
+            onPointerDown={drag}
+            title="拖动自由摆放 · 鼠标到屏幕最外沿松开吸附"
+          >
             <div className="date">
               {d.getMonth() + 1} 月 {d.getDate()} 日　星期
               {"日一二三四五六"[d.getDay()]}
@@ -178,7 +181,7 @@ function App({ initial }: { initial: Config }) {
               <div style={{ width: percent + "%" }} />
             </div>
           </article>
-          <div className="stats">
+          <div className="stats" onPointerDown={drag}>
             <div>
               <Wallet />
               今日收入<b>{money(p.today)}</b>

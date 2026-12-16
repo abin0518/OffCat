@@ -18,14 +18,15 @@ export const layoutSchema = z.object({
 export type Layout = z.infer<typeof layoutSchema>;
 const clamp = (x: number, l: number, r: number) => Math.min(Math.max(l, x), r);
 type Point = Pick<Rect, "x" | "y">;
-// Work areas exclude the taskbar. Coordinates are physical pixels, inclusive at the last pixel.
-export function edgeAt(p: Point, m: Display): Layout["edge"] {
+// Hit-test physical monitor pixels, independently of the taskbar-safe placement area.
+export function edgeAt(p: Point, m: Rect): Layout["edge"] {
   const right = m.x + m.width - 1,
     bottom = m.y + m.height - 1;
-  if (p.x <= m.x) return "left";
-  if (p.x >= right) return "right";
-  if (p.y <= m.y) return "top";
-  if (p.y >= bottom) return "bottom";
+  if (p.x < m.x || p.x > right || p.y < m.y || p.y > bottom) return null;
+  if (p.x === m.x) return "left";
+  if (p.x === right) return "right";
+  if (p.y === m.y) return "top";
+  if (p.y === bottom) return "bottom";
   return null;
 }
 // Store the full frame in logical units relative to its work area.
@@ -102,9 +103,10 @@ export function dock(
   m: Display,
   pointer: Point,
   editing: boolean,
+  screen: Rect = m,
 ): Layout {
   const pos = capture(r, m);
-  const edge = edgeAt(pointer, m);
+  const edge = edgeAt(pointer, screen);
   return {
     ...s,
     display: m,

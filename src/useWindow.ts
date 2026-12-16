@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   availableMonitors,
@@ -61,7 +66,15 @@ function same(a: Rect, b: Rect) {
     a.width === b.width && a.height === b.height && a.x === b.x && a.y === b.y
   );
 }
-type Drag = { before: Rect; dx: number; dy: number; moved: boolean };
+type Drag = {
+  before: Rect;
+  dx: number;
+  dy: number;
+  moved: boolean;
+  id: number;
+  released?: { x: number; y: number };
+  last?: PhysicalPosition;
+};
 export function useWindow(editing: boolean) {
   const [state, render] = useState<Layout>(),
     [fault, report] = useState("");
@@ -70,7 +83,7 @@ export function useWindow(editing: boolean) {
   const control = useRef<
     | {
         change: (patch: Partial<Layout>) => void;
-        drag: (dx: number, dy: number) => void;
+        drag: (dx: number, dy: number, id: number) => void;
       }
     | undefined
   >(undefined);
@@ -124,6 +137,15 @@ export function useWindow(editing: boolean) {
       if (!primary) throw Error("No monitor");
       return { all: all.map(display), here: display(primary) };
     }
+    // Catch the actual release, even when the user immediately moves away.
+    // At fractional DPI prefer native pixels to rounded WebView screen coordinates.
+    function release(e: PointerEvent) {
+      if (drag && e.pointerId === drag.id && window.devicePixelRatio === 1) {
+        drag.released = { x: e.screenX, y: e.screenY };
+      }
+    }
+    window.addEventListener("pointerup", release, true);
+    dispose.push(() => window.removeEventListener("pointerup", release, true));
     async function poll() {
       if (!layout || busy) return;
       if (
@@ -135,7 +157,7 @@ export function useWindow(editing: boolean) {
       )
         return;
       const pending = drag;
-      const [visible, inside, down, x, y] =
+      const [visible, inside, down, px, py] =
         await invoke<[boolean, boolean, boolean, number, number]>(
           "pointer_state",
         );
@@ -147,13 +169,17 @@ export function useWindow(editing: boolean) {
       if (drag) {
         if (pending !== drag) return;
         const d = drag;
+        const { x, y } = d.released ?? { x: px, y: py };
         // Move the native window directly so Windows Snap cannot take over at the edge.
         const left = Math.round(x - d.dx * window.devicePixelRatio);
         const top = Math.round(y - d.dy * window.devicePixelRatio);
         d.moved ||=
           Math.abs(left - d.before.x) > 2 || Math.abs(top - d.before.y) > 2;
-        if (down) {
-          if (d.moved) await w.setPosition(new PhysicalPosition(left, top));
+        if (down && !d.released) {
+          if (d.moved && (d.last?.x !== left || d.last?.y !== top)) {
+            d.last = new PhysicalPosition(left, top);
+            await w.setPosition(d.last);
+          }
           return;
         }
         drag = undefined;
@@ -167,7 +193,26 @@ export function useWindow(editing: boolean) {
           width: layout.full.width * target.scale,
           height: layout.full.height * target.scale,
         };
-        await apply(dock(layout, moved, target, { x, y }, blocked.current));
+        const screen = {
+          x: m.position.x,
+          y: m.position.y,
+          width: m.size.width,
+          height: m.size.height,
+        };
+        const next = dock(
+          layout,
+          moved,
+          target,
+          { x, y },
+          blocked.current,
+          screen,
+        );
+        const final = frame(next);
+        if (!next.folded && target.scale === layout.display.scale) {
+          await w.setPosition(new PhysicalPosition(final.x, final.y));
+          guard = false;
+          commit(next);
+        } else await apply(next);
         return;
       }
       if (down) {
@@ -236,7 +281,7 @@ export function useWindow(editing: boolean) {
         fail(e);
       }
       if (live)
-        loop = window.setTimeout(cycle, drag ? 16 : layout?.edge ? 100 : 180);
+        loop = window.setTimeout(cycle, drag ? 8 : layout?.edge ? 100 : 180);
     }
     control.current = {
       change(patch) {
@@ -248,9 +293,9 @@ export function useWindow(editing: boolean) {
         }
         void apply({ ...layout, ...patch });
       },
-      drag(dx, dy) {
+      drag(dx, dy, id) {
         if (!layout || busy || drag) return;
-        drag = { before: frame(layout), dx, dy, moved: false };
+        drag = { before: frame(layout), dx, dy, id, moved: false };
         timer.check(0, false);
         if (loop) {
           clearTimeout(loop);
@@ -288,10 +333,15 @@ export function useWindow(editing: boolean) {
       dispose.forEach((f) => f());
     };
   }, []);
-  function drag(e: MouseEvent) {
-    if (e.button === 0 && !(e.target as Element).closest("button")) {
+  function drag(e: ReactPointerEvent) {
+    if (
+      e.isPrimary &&
+      e.button === 0 &&
+      !(e.target as Element).closest("button,input,select,textarea,a")
+    ) {
       e.preventDefault();
-      control.current?.drag(e.clientX, e.clientY);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      control.current?.drag(e.clientX, e.clientY, e.pointerId);
     }
   }
   return {

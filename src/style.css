@@ -310,3 +310,8 @@ header button {
     flex-shrink: 0;
   }
 }
+
+article,
+.stats {
+  cursor: move;
+}
