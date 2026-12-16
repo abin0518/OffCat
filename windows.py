@@ -8,6 +8,11 @@ from pathlib import Path
 
 u = c.windll.user32
 u.SetProcessDPIAware()
+# Enable client area animations on the disposable Windows runner before WebView2 starts.
+previous=wt.BOOL()
+assert u.SystemParametersInfoW(0x1042,0,c.byref(previous),0)
+assert u.SystemParametersInfoW(0x1043,0,1,2)
+print("previous animation setting",previous.value)
 exe = Path(sys.argv[1]).resolve()
 area = wt.RECT()
 u.SystemParametersInfoW(48, 0, c.byref(area), 0)
@@ -27,10 +32,20 @@ def sample(x,y):
     assert g.GetBitmapBits(bmp,len(row),row)
     return sum(1 for k in range(0,len(row),4) if row[k+2]>235 and 155<row[k+1] and row[k+2]>row[k]+8)
 
-def rect():
+def surface():
     box = wt.RECT()
     assert u.GetWindowRect(hwnd, c.byref(box))
     return box.left, box.top, box.right-box.left, box.bottom-box.top
+
+g.CreateRectRgn.restype=c.c_void_p
+region=c.c_void_p(g.CreateRectRgn(0,0,0,0))
+def rect():
+    x,y,w,h=surface()
+    if u.GetWindowRgn(hwnd,region)>0:
+        box=wt.RECT()
+        assert g.GetRgnBox(region,c.byref(box))
+        return x+box.left,y+box.top,box.right-box.left,box.bottom-box.top
+    return x,y,w,h
 
 def launch():
     global process, hwnd
@@ -125,10 +140,13 @@ try:
         # Sample the transition: no intermediate move of the old tab inward.
         sx=area.right-260 if edge=="right" else a
         sy=b+33
+        frozen=surface()
+        assert frozen[2:]==(260,86)
         trace=[sample(sx,sy)]
         assert u.SetCursorPos(a+i//2,b+j//2)
         start=monotonic()
         while monotonic()-start < .53:
+            assert surface()==frozen
             trace.append(sample(sx,sy))
             px,py,pw,ph=rect()
             assert (pw,ph) in (size,(260,86))
@@ -192,3 +210,4 @@ try:
 finally:
     if process.poll() is None:
         process.terminate()
+    u.SystemParametersInfoW(0x1043,0,previous.value,2)
