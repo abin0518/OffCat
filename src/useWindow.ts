@@ -10,7 +10,7 @@ import {
   LogicalSize,
   type Monitor,
 } from "@tauri-apps/api/window";
-import { startDrag } from "./desktop";
+
 import {
   capture,
   dock,
@@ -61,7 +61,7 @@ function same(a: Rect, b: Rect) {
     a.width === b.width && a.height === b.height && a.x === b.x && a.y === b.y
   );
 }
-type Drag = { before: Rect };
+type Drag = { before: Rect; dx: number; dy: number; moved: boolean };
 export function useWindow(editing: boolean) {
   const [state, render] = useState<Layout>(),
     [fault, report] = useState("");
@@ -70,7 +70,7 @@ export function useWindow(editing: boolean) {
   const control = useRef<
     | {
         change: (patch: Partial<Layout>) => void;
-        drag: () => void;
+        drag: (dx: number, dy: number) => void;
       }
     | undefined
   >(undefined);
@@ -145,28 +145,29 @@ export function useWindow(editing: boolean) {
       }
       const now = performance.now();
       if (drag) {
-        if (down || pending !== drag) return;
+        if (pending !== drag) return;
         const d = drag;
-        // Use the pointer monitor even if most of the window is on another screen.
-        const [r, m] = await Promise.all([
-          bounds(),
-          monitorFromPoint(x, y).then((v) => v ?? currentMonitor()),
-        ]);
-        drag = undefined;
-        if (
-          m &&
-          (Math.abs(r.x - d.before.x) > 2 || Math.abs(r.y - d.before.y) > 2)
-        ) {
-          const target = display(m);
-          if (await w.isMaximized()) await w.unmaximize();
-          // Windows Snap may have resized the frame during a drag.
-          const moved = {
-            ...r,
-            width: layout.full.width * target.scale,
-            height: layout.full.height * target.scale,
-          };
-          await apply(dock(layout, moved, target, { x, y }, blocked.current));
+        // Move the native window directly so Windows Snap cannot take over at the edge.
+        const left = Math.round(x - d.dx * window.devicePixelRatio);
+        const top = Math.round(y - d.dy * window.devicePixelRatio);
+        d.moved ||=
+          Math.abs(left - d.before.x) > 2 || Math.abs(top - d.before.y) > 2;
+        if (down) {
+          if (d.moved) await w.setPosition(new PhysicalPosition(left, top));
+          return;
         }
+        drag = undefined;
+        if (!d.moved) return;
+        const m = (await monitorFromPoint(x, y)) ?? (await currentMonitor());
+        if (!m) return;
+        const target = display(m);
+        const moved = {
+          x: Math.round(x - d.dx * target.scale),
+          y: Math.round(y - d.dy * target.scale),
+          width: layout.full.width * target.scale,
+          height: layout.full.height * target.scale,
+        };
+        await apply(dock(layout, moved, target, { x, y }, blocked.current));
         return;
       }
       if (down) {
@@ -228,6 +229,7 @@ export function useWindow(editing: boolean) {
       }
     }
     async function cycle() {
+      loop = 0;
       try {
         await poll();
       } catch (e) {
@@ -246,14 +248,14 @@ export function useWindow(editing: boolean) {
         }
         void apply({ ...layout, ...patch });
       },
-      drag() {
+      drag(dx, dy) {
         if (!layout || busy || drag) return;
-        drag = { before: frame(layout) };
+        drag = { before: frame(layout), dx, dy, moved: false };
         timer.check(0, false);
-        startDrag().catch((e) => {
-          drag = undefined;
-          fail(e);
-        });
+        if (loop) {
+          clearTimeout(loop);
+          void cycle();
+        }
       },
     };
     async function init() {
@@ -287,8 +289,10 @@ export function useWindow(editing: boolean) {
     };
   }, []);
   function drag(e: MouseEvent) {
-    if (e.button === 0 && !(e.target as Element).closest("button"))
-      control.current?.drag();
+    if (e.button === 0 && !(e.target as Element).closest("button")) {
+      e.preventDefault();
+      control.current?.drag(e.clientX, e.clientY);
+    }
   }
   return {
     state,
