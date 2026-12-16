@@ -13,6 +13,20 @@ area = wt.RECT()
 u.SystemParametersInfoW(48, 0, c.byref(area), 0)
 print("work area", area.left, area.top, area.right, area.bottom)
 
+# Sample only the widget's scanline from the composited test desktop.
+g=c.windll.gdi32
+for fn in [u.GetDC,g.CreateCompatibleDC,g.CreateCompatibleBitmap,g.SelectObject]:
+    fn.restype=c.c_void_p
+dc=c.c_void_p(u.GetDC(None))
+mem=c.c_void_p(g.CreateCompatibleDC(dc))
+bmp=c.c_void_p(g.CreateCompatibleBitmap(dc,260,1))
+g.SelectObject(mem,bmp)
+row=(c.c_ubyte*(260*4))()
+def sample(x,y):
+    assert g.BitBlt(mem,0,0,260,1,dc,x,y,0x40CC0020)
+    assert g.GetBitmapBits(bmp,len(row),row)
+    return sum(1 for k in range(0,len(row),4) if row[k+2]>235 and 155<row[k+1] and row[k+2]>row[k]+8)
+
 def rect():
     box = wt.RECT()
     assert u.GetWindowRect(hwnd, c.byref(box))
@@ -109,14 +123,19 @@ try:
         move(area.right//2,area.bottom//2)
         sleep(.3)
         # Sample the transition: no intermediate move of the old tab inward.
+        sx=area.right-260 if edge=="right" else a
+        sy=b+33
+        trace=[sample(sx,sy)]
         assert u.SetCursorPos(a+i//2,b+j//2)
         start=monotonic()
-        while monotonic()-start < .35:
+        while monotonic()-start < .53:
+            trace.append(sample(sx,sy))
             px,py,pw,ph=rect()
             assert (pw,ph) in (size,(260,86))
             assert dict(left=px-area.left,right=area.right-px-pw,
                         top=py-area.top,bottom=area.bottom-py-ph)[edge]==0
             sleep(.005)
+        print("scan",edge,trace)
         expect(260,86)
         sleep(.35)
         a,b,_,_=rect()
