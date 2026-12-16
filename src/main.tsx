@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   Pin,
   Minimize2,
-  Maximize2,
   PanelLeftClose,
   Settings2,
   Minus,
@@ -17,6 +16,7 @@ import { pay } from "./pay";
 import * as desktop from "./desktop";
 import { Settings } from "./Settings";
 import { Overtime } from "./Overtime";
+import { Mini } from "./Mini";
 import { Cat } from "./Cat";
 import "./style.css";
 import { useWindow } from "./useWindow";
@@ -72,33 +72,15 @@ function App({ initial }: { initial: Config }) {
         <PanelLeftClose />
       </button>
     ) : null;
-  if (state?.folded)
+  if (state?.folded || state?.compact)
     return (
-      <button
-        className="tab"
-        title="展开"
-        onClick={() => change({ folded: false })}
-      >
-        <Cat />
-      </button>
-    );
-  if (state?.compact)
-    return (
-      <main
-        className="compact"
-        onPointerDown={drag}
-        title="拖动自由摆放 · 鼠标到边缘松开吸附"
-      >
-        <Cat />
-        <div>
-          <b>{active ? clock(left) : "休息日"}</b>
-          <span>今日 {money(p.today)}</span>
-        </div>
-        {fold}
-        <button title="恢复完整模式" onClick={() => change({ compact: false })}>
-          <Maximize2 />
-        </button>
-      </main>
+      <Mini
+        state={state}
+        drag={drag}
+        change={change}
+        time={active ? clock(left) : "休息日"}
+        income={money(p.today)}
+      />
     );
   return (
     <main>

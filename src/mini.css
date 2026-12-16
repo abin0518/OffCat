@@ -1,0 +1,145 @@
+.mini,
+.peek {
+  --cream: linear-gradient(112deg, #fffaf2 4%, #fff3e4 68%, #ffe7d1);
+  --soft:
+    0 3px 7px #78350624, inset 0 0 0 1.5px #ffffffdb, inset 0 -3px 7px #ffc48b32;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+.mini {
+  cursor: move;
+  color: #502b18;
+  font:
+    12px/1.25 "Microsoft YaHei UI",
+    sans-serif;
+}
+.pill {
+  position: absolute;
+  inset: 6px 7px 9px;
+  border-radius: 99px;
+  background: var(--cream);
+  box-shadow: var(--soft);
+  display: grid;
+  grid-template-columns: 62px 123px 1fr 26px;
+  padding: 0 9px 0 10px;
+  align-items: center;
+  white-space: nowrap;
+}
+.ginger {
+  width: 60px;
+  height: auto;
+  aspect-ratio: 112/94;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #b4521d26);
+}
+.mini-time,
+.mini-pay {
+  display: grid;
+  gap: 3px;
+  align-content: center;
+  justify-items: center;
+}
+.mini-pay {
+  border-left: 1px solid #eed4b8;
+}
+.mini span {
+  font-weight: 500;
+  color: #936444;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.mini b {
+  font:
+    700 23px/26px "Segoe UI",
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.mini-pay b {
+  font-size: 18px;
+  color: #bb5317;
+}
+.mini-pay b.medium {
+  font-size: 15px;
+}
+.mini-pay b.long {
+  font-size: 13px;
+}
+button.orange-dot {
+  width: 26px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+}
+.orange-dot:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff8942;
+  box-shadow:
+    0 0 0 2px #fffcf6,
+    0 1px 4px #dc752943;
+}
+.orange-dot:hover:before {
+  background: #ef681c;
+}
+button.peek {
+  background: transparent;
+  border: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transition: none;
+}
+button.peek:hover,
+button.peek:active,
+button.orange-dot:hover,
+button.orange-dot:active {
+  transform: none;
+  filter: none;
+}
+.peek:before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--cream);
+  box-shadow: var(--soft);
+  border-radius: 28px;
+}
+.peek[data-edge="left"]:before {
+  left: -25px;
+}
+.peek[data-edge="right"]:before {
+  right: -25px;
+}
+.peek[data-edge="top"]:before {
+  top: -25px;
+}
+.peek[data-edge="bottom"]:before {
+  bottom: -25px;
+}
+.peek .ginger {
+  width: 54px;
+  position: relative;
+}
+.peek[data-edge="left"] .ginger {
+  left: -3px;
+  rotate: 8deg;
+}
+.peek[data-edge="right"] .ginger {
+  right: -3px;
+  rotate: -8deg;
+}
+.peek[data-edge="top"] .ginger {
+  top: -3px;
+}
+.peek[data-edge="bottom"] .ginger {
+  bottom: -3px;
+}

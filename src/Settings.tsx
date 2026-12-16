@@ -150,7 +150,7 @@ export function Settings({
           ))}
         <h3>边缘吸附</h3>
         <label>
-          离开 1.5 秒后收缩（立即生效）
+          鼠标离开立即收缩
           <input
             type="checkbox"
             checked={autoFold}
@@ -158,7 +158,7 @@ export function Settings({
           />
         </label>
         <p>
-          直接拖动即可自由摆放。鼠标到达屏幕最外沿并松开才会收起。展开后拖回桌面内部即可解除吸附。悬停猫咪可展开，设置和加班操作期间保持展开。
+          直接拖动即可自由摆放。鼠标到达屏幕最外沿并松开才会收起。展开后拖回桌面内部即可解除吸附。靠近猫咪展开，右键胶囊收起，点橙色圆点恢复完整模式，设置和加班操作期间保持展开。
         </p>
         {docked && <button onClick={detach}>解除吸附</button>}
         <h3>本机与数据</h3>

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { frame, restoreLayout, dock, LeaveTimer } from "./windowLayout";
+import {
+  frame,
+  restoreLayout,
+  dock,
+  shouldFold,
+  nearTab,
+} from "./windowLayout";
 const m = {
   x: -1920,
   y: 48,
@@ -13,7 +19,7 @@ const r = { x: -1300, y: 150, width: 555, height: 726 };
 const s = restoreLayout(null, [m], m, r);
 test("compact round trip", () => {
   assert.deepEqual(frame(s), r);
-  assert.equal(frame({ ...s, compact: true }).width, 369);
+  assert.equal(frame({ ...s, compact: true }).width, 516);
   assert.deepEqual(frame({ ...s, compact: false }), r);
 });
 for (const [edge, x, y] of [
@@ -28,7 +34,7 @@ for (const [edge, x, y] of [
     assert(a.folded);
     const tab = frame(a),
       b = frame({ ...a, folded: false });
-    assert(tab.width <= 87 && tab.height <= 87);
+    assert(tab.width === 111 && tab.height === 102);
     for (const f of [tab, b])
       assert.equal(
         {
@@ -55,15 +61,39 @@ test("monitor removal and DPI change", () => {
   assert.equal(frame(a).width, 370);
   assert(frame(a).x >= 0);
 });
-test("leave timer cancels while busy and on re-entry", () => {
-  const t = new LeaveTimer();
-  assert(!t.check(1, true));
-  assert(!t.check(1500, true));
-  assert(!t.check(1501, false));
-  assert(!t.check(6000, true));
-  assert(t.check(7500, true));
+test("leave immediately except while operating, disabled or free", () => {
+  const tab = { ...s, edge: "right" as const, compact: true };
+  assert(shouldFold(tab, false, false));
+  assert(!shouldFold(tab, true, false));
+  assert(!shouldFold(tab, false, true));
+  assert(!shouldFold({ ...tab, auto: false }, false, false));
+  assert(!shouldFold(s, false, false));
 });
-
+for (const edge of ["left", "right", "top", "bottom"] as const)
+  test(edge + " anchored capsule contains the entire tab", () => {
+    for (const scale of [1, 1.25, 1.5, 2])
+      for (const x of [0, 300, 1800]) {
+        const state = {
+          ...s,
+          edge,
+          compact: true,
+          folded: true,
+          display: { ...m, scale },
+          full: { ...s.full, x, y: x },
+        };
+        const t = frame(state),
+          e = frame({ ...state, folded: false });
+        assert(nearTab(state, t.x, t.y));
+        assert(nearTab(state, t.x + t.width - 1, t.y + t.height - 1));
+        assert(!nearTab(state, e.x - 1, e.y - 1));
+        assert(
+          t.x >= e.x &&
+            t.y >= e.y &&
+            t.x + t.width <= e.x + e.width &&
+            t.y + t.height <= e.y + e.height,
+        );
+      }
+  });
 test("No snap even when the frame touches or crosses an edge but the pointer stays inside", () => {
   for (const [x, y] of [
     [-1919, 500],

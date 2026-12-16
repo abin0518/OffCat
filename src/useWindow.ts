@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import {
   useEffect,
   useRef,
@@ -20,7 +21,8 @@ import {
   capture,
   dock,
   frame,
-  LeaveTimer,
+  nearTab,
+  shouldFold,
   restoreLayout,
   type Layout,
   type Rect,
@@ -61,6 +63,29 @@ async function place(s: Layout) {
       ),
     );
 }
+// Animate within the expanded native bounds; keep the docked edge fixed.
+function slide(edge: Layout["edge"], opening: boolean) {
+  const node = document.querySelector<HTMLElement>(".mini,main");
+  if (!node || !edge || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return;
+  const offset = {
+    left: "-100%,0",
+    right: "100%,0",
+    top: "0,-100%",
+    bottom: "0,100%",
+  }[edge];
+  const keys = [
+    { transform: "translate(" + offset + ")", opacity: 0.45 },
+    { transform: "translate(0,0)", opacity: 1 },
+  ];
+  return node.animate(opening ? keys : keys.reverse(), {
+    duration: opening ? 210 : 145,
+    easing: opening
+      ? "cubic-bezier(.18,.82,.25,1)"
+      : "cubic-bezier(.5,0,.9,.5)",
+    fill: opening ? "none" : "forwards",
+  });
+}
 function same(a: Rect, b: Rect) {
   return (
     a.width === b.width && a.height === b.height && a.x === b.x && a.y === b.y
@@ -97,8 +122,7 @@ export function useWindow(editing: boolean) {
       lastDisplayCheck = 0,
       dirty = false,
       manual = false;
-    const timer = new LeaveTimer(),
-      w = getCurrentWindow(),
+    const w = getCurrentWindow(),
       dispose: (() => void)[] = [];
     const fail = (e: unknown) => {
       console.error(e);
@@ -115,12 +139,22 @@ export function useWindow(editing: boolean) {
     async function apply(s: Layout) {
       if (busy) return;
       busy = true;
-      timer.check(0, false);
+
       try {
-        await place(s);
-        guard = s.folded;
-        lastDisplayCheck = performance.now();
-        commit(s);
+        const opening = layout?.folded && !s.folded && s.edge === layout.edge;
+        const closing =
+          layout && !layout.folded && s.folded && layout.edge === s.edge;
+        const leaving = closing ? slide(s.edge, false) : undefined;
+        if (leaving) await leaving.finished;
+        try {
+          await place(s);
+          guard = s.folded && !closing;
+          lastDisplayCheck = performance.now();
+          flushSync(() => commit(s));
+          if (opening) slide(s.edge, true);
+        } finally {
+          leaving?.cancel();
+        }
       } catch (e) {
         fail(e);
         if (layout) await place(layout).catch(fail);
@@ -162,7 +196,6 @@ export function useWindow(editing: boolean) {
           "pointer_state",
         );
       if (!visible || busy || !live) {
-        timer.check(0, false);
         return;
       }
       const now = performance.now();
@@ -216,7 +249,6 @@ export function useWindow(editing: boolean) {
         return;
       }
       if (down) {
-        timer.check(now, false);
         return;
       }
       if (dirty || now - lastDisplayCheck > 2000) {
@@ -252,26 +284,18 @@ export function useWindow(editing: boolean) {
       }
       if (manual) {
         manual = false;
-        if (layout.folded) await apply({ ...layout, folded: false });
+        if (layout.folded)
+          await apply({ ...layout, folded: false, compact: true });
         return;
       }
-      if (!inside) guard = false;
-      if (layout.folded && inside && !guard) {
-        await apply({ ...layout, folded: false });
+      const close = nearTab(layout, px, py);
+      if (!close) guard = false;
+      if (layout.folded && close && !guard) {
+        await apply({ ...layout, folded: false, compact: true });
         return;
       }
-      if (
-        timer.check(
-          now,
-          !!layout.edge &&
-            layout.auto &&
-            !layout.folded &&
-            !inside &&
-            !blocked.current,
-        )
-      ) {
+      if (shouldFold(layout, inside, blocked.current))
         await apply({ ...layout, folded: true });
-      }
     }
     async function cycle() {
       loop = 0;
@@ -281,22 +305,24 @@ export function useWindow(editing: boolean) {
         fail(e);
       }
       if (live)
-        loop = window.setTimeout(cycle, drag ? 8 : layout?.edge ? 100 : 180);
+        loop = window.setTimeout(cycle, drag ? 8 : layout?.edge ? 32 : 180);
     }
     control.current = {
       change(patch) {
         if (!layout || busy || drag) return;
         if ("auto" in patch) {
           commit({ ...layout, ...patch });
-          timer.check(0, false);
+
           return;
         }
-        void apply({ ...layout, ...patch });
+        void apply({ ...layout, ...patch }).then(() => {
+          if (patch.folded) guard = true;
+        });
       },
       drag(dx, dy, id) {
         if (!layout || busy || drag) return;
         drag = { before: frame(layout), dx, dy, id, moved: false };
-        timer.check(0, false);
+
         if (loop) {
           clearTimeout(loop);
           void cycle();

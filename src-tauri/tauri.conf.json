@@ -1,6 +1,6 @@
 {
   "productName": "OffCat",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "identifier": "cn.offcat.companion",
   "build": {
     "frontendDist": "../dist",

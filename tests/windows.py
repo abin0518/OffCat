@@ -74,13 +74,13 @@ try:
     x,y,w,h=rect()
     click(x+w-132,y+28)
     if rect()[2:]==(w,h): click(x+w-132,y+28)
-    expect(246,76)
+    expect(344,86)
     print("compact mode")
     drag(215,180,30,32,True)
-    expect(246,76)
+    expect(344,86)
     assert abs(rect()[0]-215)<5
     x,y,_,_=rect()
-    click(x+223,y+38)
+    click(x+315,y+39)
     expect(w,h)
     print("full mode")
     cx,cy=(area.right-w)//2,(area.bottom-h)//2
@@ -101,7 +101,7 @@ try:
         print("interior verified",px,py)
     for edge,x,y in [('left',-55,cy),('right',sw-1-55,cy),('top',cx,-28),('bottom',cx,sh-1-28)]:
         drag(x,y)
-        size=(36,58) if edge in ('left','right') else (58,36)
+        size=(74,68)
         expect(*size)
         a,b,i,j=rect()
         assert dict(left=a,right=area.right-a-i,top=b,bottom=area.bottom-b-j)[edge]==0
@@ -109,8 +109,15 @@ try:
         move(area.right//2,area.bottom//2)
         sleep(.3)
         move(a+i//2,b+j//2)
-        expect(w,h)
+        expect(344,86)
+        sleep(.35)
+        a,b,_,_=rect()
         print("hover",edge)
+        if edge!='bottom':
+            click(a+315,b+39)
+            expect(w,h)
+        else:
+            move(a+315,b+39)
         if edge=='left':
             drag(cx,cy)
             move(8,8)
@@ -123,13 +130,13 @@ try:
             try:
                 move(8,8)
                 sleep(2)
-                assert rect()[2:]==(w,h)
+                assert rect()[2:]==(344,86)
             finally:
                 u.mouse_event(4,0,0,0,0)
             stamp=monotonic()
             expect(*size)
             print("fold delay",monotonic()-stamp)
-            assert monotonic()-stamp>=1.4
+            assert monotonic()-stamp<.9
     sleep(1)
     saved=rect()
     process.terminate()

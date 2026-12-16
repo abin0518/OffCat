@@ -40,14 +40,11 @@ export function capture(r: Rect, m: Display) {
 }
 export function frame(s: Layout): Rect {
   const { display: m, edge, full: f } = s,
-    small = edge && s.folded,
-    side = edge === "left" || edge === "right";
+    small = edge && s.folded;
   const [w, h] = small
-    ? side
-      ? [36, 58]
-      : [58, 36]
+    ? [74, 68]
     : s.compact
-      ? [246, 76]
+      ? [344, 86]
       : [Math.max(f.width, 346), Math.max(f.height, 450)];
   const width = Math.min(m.width, Math.round(w * m.scale)),
     height = Math.min(m.height, Math.round(h * m.scale));
@@ -115,14 +112,19 @@ export function dock(
     folded: edge !== null && !editing,
   };
 }
-export class LeaveTimer {
-  private since: number | null = null;
-  check(now: number, eligible: boolean) {
-    if (!eligible) {
-      this.since = null;
-      return false;
-    }
-    this.since ??= now;
-    return now - this.since >= 1500;
-  }
+export function shouldFold(s: Layout, inside: boolean, operating: boolean) {
+  return !!s.edge && s.auto && !s.folded && !inside && !operating;
+}
+// Only wake up in the part of the expanded window that surrounds the tab.
+export function nearTab(s: Layout, x: number, y: number) {
+  if (!s.folded || !s.edge) return false;
+  const t = frame(s),
+    e = frame({ ...s, folded: false, compact: true }),
+    gap = 6 * s.display.scale;
+  return (
+    x >= Math.max(e.x, t.x - gap) &&
+    x < Math.min(e.x + e.width, t.x + t.width + gap) &&
+    y >= Math.max(e.y, t.y - gap) &&
+    y < Math.min(e.y + e.height, t.y + t.height + gap)
+  );
 }

@@ -248,60 +248,8 @@ header {
 header button {
   padding: 6px;
 }
-.compact,
-.tab {
-  background: linear-gradient(115deg, #ffe4a6, #ffca60);
-  border: 1px solid #efbb5a;
-}
-.compact {
-  cursor: move;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 5px 8px;
-  border-radius: 19px;
-}
-.compact > svg {
-  width: 55px;
-  height: 54px;
-  flex: none;
-}
-.compact div {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-}
-.compact b {
-  font:
-    700 21px/1.15 Consolas,
-    monospace;
-}
-.compact span {
-  font-size: 11px;
-  white-space: nowrap;
-  letter-spacing: -0.35px;
-}
-.compact button {
-  padding: 6px;
-  background: #fff6da99;
-}
-.tab {
-  width: 100vw;
-  height: 100vh;
-  padding: 0;
-  border-radius: 13px;
-}
-.tab svg {
-  width: 100%;
-  height: 100%;
-}
-.tab:hover {
-  transform: none;
-}
 @media (max-height: 440px) {
-  main:not(.compact) {
+  main {
     overflow: auto;
   }
   article,
