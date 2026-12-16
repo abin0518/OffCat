@@ -1,6 +1,6 @@
 {
   "productName": "OffCat",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "cn.offcat.companion",
   "build": {
     "frontendDist": "../dist",
@@ -35,7 +35,8 @@
             "core:window:allow-set-position",
             "core:window:allow-set-size",
             "core:window:allow-set-min-size",
-            "core:window:allow-set-resizable"
+            "core:window:allow-set-resizable",
+            "core:window:allow-unmaximize"
           ]
         }
       ]

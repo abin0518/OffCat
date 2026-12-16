@@ -81,7 +81,13 @@ try:
     expect(w,h)
     print("full mode")
     cx,cy=(area.right-w)//2,(area.bottom-h)//2
-    for edge,x,y in [('left',22,cy),('right',area.right-w-22,cy),('top',cx,22),('bottom',cx,area.bottom-h-22)]:
+    # drag() targets the window origin. The pointer grabs the header at (55,28).
+    drag(cx,cy)
+    expect(w,h)
+    assert abs(rect()[0]-cx)<12
+    drag(0,cy)
+    expect(w,h)
+    for edge,x,y in [('left',area.left-55,cy),('right',area.right-1-55,cy),('top',cx,area.top-28),('bottom',cx,area.bottom-1-28)]:
         drag(x,y)
         size=(36,58) if edge in ('left','right') else (58,36)
         expect(*size)
@@ -90,6 +96,12 @@ try:
         move(a+i//2,b+j//2)
         expect(w,h)
         print("hover",edge)
+        if edge=='left':
+            drag(cx,cy)
+            move(8,8)
+            sleep(2)
+            expect(w,h)
+            assert abs(rect()[0]-cx)<12
         if edge=='bottom':
             u.mouse_event(2,0,0,0,0)
             sleep(.24)

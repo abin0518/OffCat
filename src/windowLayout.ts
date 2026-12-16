@@ -17,16 +17,16 @@ export const layoutSchema = z.object({
 });
 export type Layout = z.infer<typeof layoutSchema>;
 const clamp = (x: number, l: number, r: number) => Math.min(Math.max(l, x), r);
-export function nearest(r: Rect, m: Rect) {
-  const distances = [
-    Math.abs(r.x - m.x),
-    Math.abs(m.x + m.width - r.x - r.width),
-    Math.abs(r.y - m.y),
-    Math.abs(m.y + m.height - r.y - r.height),
-  ];
-  return (["left", "right", "top", "bottom"] as const)[
-    distances.indexOf(Math.min(...distances))
-  ];
+type Point = Pick<Rect, "x" | "y">;
+// Work areas exclude the taskbar. Coordinates are physical pixels, inclusive at the last pixel.
+export function edgeAt(p: Point, m: Display): Layout["edge"] {
+  const right = m.x + m.width - 1,
+    bottom = m.y + m.height - 1;
+  if (p.x <= m.x) return "left";
+  if (p.x >= right) return "right";
+  if (p.y <= m.y) return "top";
+  if (p.y >= bottom) return "bottom";
+  return null;
 }
 // Store the full frame in logical units relative to its work area.
 export function capture(r: Rect, m: Display) {
@@ -100,16 +100,17 @@ export function dock(
   s: Layout,
   r: Rect,
   m: Display,
-  free: boolean,
+  pointer: Point,
   editing: boolean,
 ): Layout {
   const pos = capture(r, m);
+  const edge = edgeAt(pointer, m);
   return {
     ...s,
     display: m,
     full: s.compact ? { ...s.full, x: pos.x, y: pos.y } : pos,
-    edge: free ? null : nearest(r, m),
-    folded: !free && !editing,
+    edge,
+    folded: edge !== null && !editing,
   };
 }
 export class LeaveTimer {

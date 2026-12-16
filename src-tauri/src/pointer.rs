@@ -16,10 +16,13 @@ fn pressed() -> bool {
 }
 
 #[tauri::command]
-pub async fn pointer_state(window: tauri::WebviewWindow) -> Result<(bool, bool, bool), String> {
+pub async fn pointer_state(
+    window: tauri::WebviewWindow,
+) -> Result<(bool, bool, bool, f64, f64), String> {
     if !window.is_visible().map_err(super::err)? {
-        return Ok((false, false, false));
+        return Ok((false, false, false, 0., 0.));
     }
+    let down = pressed();
     let p = window.cursor_position().map_err(super::err)?;
     let pos = window.outer_position().map_err(super::err)?;
     let size = window.outer_size().map_err(super::err)?;
@@ -28,6 +31,8 @@ pub async fn pointer_state(window: tauri::WebviewWindow) -> Result<(bool, bool, 
     Ok((
         true,
         x >= 0. && y >= 0. && x < size.width as f64 && y < size.height as f64,
-        pressed(),
+        down,
+        p.x,
+        p.y,
     ))
 }

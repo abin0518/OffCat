@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   availableMonitors,
   currentMonitor,
+  monitorFromPoint,
   getCurrentWindow,
   PhysicalPosition,
   PhysicalSize,
@@ -60,7 +61,7 @@ function same(a: Rect, b: Rect) {
     a.width === b.width && a.height === b.height && a.x === b.x && a.y === b.y
   );
 }
-type Drag = { before: Rect; free: boolean };
+type Drag = { before: Rect };
 export function useWindow(editing: boolean) {
   const [state, render] = useState<Layout>(),
     [fault, report] = useState("");
@@ -69,7 +70,7 @@ export function useWindow(editing: boolean) {
   const control = useRef<
     | {
         change: (patch: Partial<Layout>) => void;
-        drag: (free: boolean) => void;
+        drag: () => void;
       }
     | undefined
   >(undefined);
@@ -133,23 +134,38 @@ export function useWindow(editing: boolean) {
         performance.now() - lastDisplayCheck < 2000
       )
         return;
-      const [visible, inside, down] =
-        await invoke<[boolean, boolean, boolean]>("pointer_state");
+      const pending = drag;
+      const [visible, inside, down, x, y] =
+        await invoke<[boolean, boolean, boolean, number, number]>(
+          "pointer_state",
+        );
       if (!visible || busy || !live) {
         timer.check(0, false);
         return;
       }
       const now = performance.now();
       if (drag) {
-        if (down) return;
+        if (down || pending !== drag) return;
         const d = drag;
-        const [r, m] = await Promise.all([bounds(), currentMonitor()]);
+        // Use the pointer monitor even if most of the window is on another screen.
+        const [r, m] = await Promise.all([
+          bounds(),
+          monitorFromPoint(x, y).then((v) => v ?? currentMonitor()),
+        ]);
         drag = undefined;
         if (
           m &&
           (Math.abs(r.x - d.before.x) > 2 || Math.abs(r.y - d.before.y) > 2)
         ) {
-          await apply(dock(layout, r, display(m), d.free, blocked.current));
+          const target = display(m);
+          if (await w.isMaximized()) await w.unmaximize();
+          // Windows Snap may have resized the frame during a drag.
+          const moved = {
+            ...r,
+            width: layout.full.width * target.scale,
+            height: layout.full.height * target.scale,
+          };
+          await apply(dock(layout, moved, target, { x, y }, blocked.current));
         }
         return;
       }
@@ -218,7 +234,7 @@ export function useWindow(editing: boolean) {
         fail(e);
       }
       if (live)
-        loop = window.setTimeout(cycle, drag ? 60 : layout?.edge ? 100 : 180);
+        loop = window.setTimeout(cycle, drag ? 16 : layout?.edge ? 100 : 180);
     }
     control.current = {
       change(patch) {
@@ -230,9 +246,9 @@ export function useWindow(editing: boolean) {
         }
         void apply({ ...layout, ...patch });
       },
-      drag(free) {
+      drag() {
         if (!layout || busy || drag) return;
-        drag = { before: frame(layout), free };
+        drag = { before: frame(layout) };
         timer.check(0, false);
         startDrag().catch((e) => {
           drag = undefined;
@@ -272,7 +288,7 @@ export function useWindow(editing: boolean) {
   }, []);
   function drag(e: MouseEvent) {
     if (e.button === 0 && !(e.target as Element).closest("button"))
-      control.current?.drag(e.shiftKey);
+      control.current?.drag();
   }
   return {
     state,

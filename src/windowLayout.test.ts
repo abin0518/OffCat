@@ -17,13 +17,13 @@ test("compact round trip", () => {
   assert.deepEqual(frame({ ...s, compact: false }), r);
 });
 for (const [edge, x, y] of [
-  ["left", -1912, 170],
-  ["right", -560, 180],
-  ["top", -1300, 50],
-  ["bottom", -1300, 350],
+  ["left", -1920, 170],
+  ["right", -1, 180],
+  ["top", -1300, 48],
+  ["bottom", -1300, 1079],
 ] as const)
   test(edge + " release, fold, expand and restart", () => {
-    const a = dock(s, { ...r, x, y }, m, false, false);
+    const a = dock(s, r, m, { x, y }, false);
     assert.equal(a.edge, edge);
     assert(a.folded);
     const tab = frame(a),
@@ -40,8 +40,8 @@ for (const [edge, x, y] of [
         0,
       );
     assert.deepEqual(restoreLayout(JSON.stringify(a), [m], m, r), a);
-    assert(!dock(a, r, m, false, true).folded);
-    assert.equal(dock(a, r, m, true, false).edge, null);
+    assert(!dock(a, r, m, { x, y }, true).folded);
+    assert.equal(dock(a, r, m, { x: -1000, y: 300 }, false).edge, null);
   });
 test("monitor removal and DPI change", () => {
   const next = { ...m, id: "primary", x: 0, y: 0, scale: 1 };
@@ -62,4 +62,33 @@ test("leave timer cancels while busy and on re-entry", () => {
   assert(!t.check(1501, false));
   assert(!t.check(6000, true));
   assert(t.check(7500, true));
+});
+
+test("No snap even when the frame touches or crosses an edge but the pointer stays inside", () => {
+  for (const [x, y] of [
+    [-1919, 500],
+    [-2, 500],
+    [-1000, 49],
+    [-1000, 1078],
+    [-1200, 500],
+  ]) {
+    const a = dock(s, { ...r, x: x - 80, y: y - 30 }, m, { x, y }, false);
+    assert.equal(a.edge, null);
+    assert(!a.folded);
+  }
+});
+test("Drag away undocks full and compact modes without modifiers and persists", () => {
+  for (const compact of [true, false]) {
+    const a = dock({ ...s, compact }, r, m, { x: -1920, y: 200 }, false);
+    const b = dock({ ...a, folded: false }, r, m, { x: -1210, y: 170 }, false);
+    assert.equal(b.edge, null);
+    assert(!b.folded);
+    assert.equal(b.compact, compact);
+    assert.equal(frame(b).x, r.x);
+    assert.equal(frame(b).y, r.y);
+    assert.deepEqual(restoreLayout(JSON.stringify(b), [m], m, r), b);
+  }
+});
+test("Taskbar side beyond the work area triggers docking", () => {
+  assert.equal(dock(s, r, m, { x: -1200, y: 30 }, false).edge, "top");
 });

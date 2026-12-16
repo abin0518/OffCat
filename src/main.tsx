@@ -87,7 +87,7 @@ function App({ initial }: { initial: Config }) {
       <main
         className="compact"
         onMouseDown={drag}
-        title="拖动吸附 · Shift 拖动自由摆放"
+        title="拖动自由摆放 · 鼠标到边缘松开吸附"
       >
         <Cat />
         <div>
@@ -103,7 +103,7 @@ function App({ initial }: { initial: Config }) {
   return (
     <main>
       {fault && <small>{fault}</small>}
-      <header onMouseDown={drag} title="拖动吸附 · Shift 拖动自由摆放">
+      <header onMouseDown={drag} title="拖动自由摆放 · 鼠标到边缘松开吸附">
         {page && (
           <button title="返回" onClick={() => go("")}>
             <ArrowLeft />
