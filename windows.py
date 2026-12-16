@@ -39,6 +39,7 @@ def move(x,y):
 def click(x,y):
     move(x,y)
     u.mouse_event(2,0,0,0,0)
+    sleep(.24)
     sleep(.08)
     u.mouse_event(4,0,0,0,0)
     sleep(.6)
@@ -53,12 +54,16 @@ def expect(w,h):
     raise AssertionError((rect(),w,h))
 
 def drag(x,y):
+    sleep(.6)
     a,b,_,_=rect()
+    print("drag from",rect(),"to",x,y)
     move(a+55,b+28)
     u.mouse_event(2,0,0,0,0)
+    sleep(.24)
     try:
         for i in range(1,7):
             move(a+55+(x-a)*i//6,b+28+(y-b)*i//6)
+            print("drag position",rect())
     finally:
         u.mouse_event(4,0,0,0,0)
     sleep(.7)
@@ -74,7 +79,7 @@ try:
     expect(w,h)
     print("full mode")
     cx,cy=(area.right-w)//2,(area.bottom-h)//2
-    for edge,x,y in [('left',14,cy),('right',area.right-w-14,cy),('top',cx,14),('bottom',cx,area.bottom-h-14)]:
+    for edge,x,y in [('left',22,cy),('right',area.right-w-22,cy),('top',cx,22),('bottom',cx,area.bottom-h-22)]:
         drag(x,y)
         size=(36,58) if edge in ('left','right') else (58,36)
         expect(*size)
@@ -85,6 +90,7 @@ try:
         print("hover",edge)
         if edge=='bottom':
             u.mouse_event(2,0,0,0,0)
+            sleep(.24)
             try:
                 move(8,8)
                 sleep(2)
