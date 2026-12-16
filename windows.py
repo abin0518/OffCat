@@ -93,6 +93,9 @@ try:
         expect(*size)
         a,b,i,j=rect()
         assert dict(left=a,right=area.right-a-i,top=b,bottom=area.bottom-b-j)[edge]==0
+        # Release can land on the tab. Leave before checking a fresh hover.
+        move(area.right//2,area.bottom//2)
+        sleep(.3)
         move(a+i//2,b+j//2)
         expect(w,h)
         print("hover",edge)
